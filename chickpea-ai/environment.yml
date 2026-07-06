@@ -1,0 +1,14 @@
+name: chickpea-ai
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - matplotlib
+  - seaborn
+  - opencv
+  - pyserial
+  - scikit-learn
+  - jupyter
+  - pip

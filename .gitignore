@@ -1,0 +1,26 @@
+.pio/
+.vscode/
+
+# Python
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Environment and local overrides
+.env
+.env.*
+
+# Large project outputs and local data
+chickpea-ai/datasets/raw/
+chickpea-ai/datasets/processed/
+chickpea-ai/models/
+chickpea-ai/results/

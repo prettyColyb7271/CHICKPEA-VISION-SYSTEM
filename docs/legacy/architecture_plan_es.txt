@@ -1,0 +1,113 @@
+GitHub
+│
+├── esp32-camera-firmware/
+│
+└── garbanzo-ai/
+
+
+chickpea-ai/
+│
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── environment.yml          (optional for Conda)
+├── .gitignore
+│
+├── notebooks/
+│   ├── 01_Exploration.ipynb
+│   ├── 02_Preprocessing.ipynb
+│   ├── 03_Tranning.ipynb
+│   └── 04_Evaluation.ipynb
+│
+├── src/
+│   ├── capture/
+│   │   └── capture_dataset.py
+│   │
+│   ├── dataset/
+│   │   ├── dataset_divided.py
+│   │   ├── increase_datas.py
+│   │   └── preprocessing.py
+│   │
+│   ├── Tranning/
+│   │   ├── train.py
+│   │   ├── evaluate.py
+│   │   └── inference.py
+│   │
+│   └── utils/
+│       ├── metrics.py
+│       └── functions.py
+│
+├── datasets/
+│   ├── raw/
+│   ├── processed/
+│   └── README.md
+│
+├── models/
+│   ├── best_modelo.keras (in this case, I prefer including both models, code made by ChatGPT and Gemini)
+│   └── etiquetas.txt
+│
+├── results/
+│   ├── confusion_matrix.png
+│   ├── accuracy.png
+│   ├── reports.csv
+│   └── metrics.txt
+│
+├── figures/
+│   ├── decision_tree.png
+│   ├── architecture.png
+│   └── pipeline.png
+│
+└── docs/
+
+datasets/
+│
+├── raw/
+│   ├── Healthy/
+│   ├── Damaged/
+│   ├── Rocks/
+│   └── Humidity/
+│
+└── processed/
+
+
+
+Main repository
+│
+├── esp32-camera-firmware/
+│      (PlatformIO)
+│
+├── chickpea-ai/
+│      (Python)
+│
+└── README.md
+
+
+
+chickpea-project/
+├── README.md
+├── LICENSE
+├── requirements.txt
+├── .gitignore
+├── docs/
+│   ├── architecture.md
+│   ├── installation.md
+│   └── workflow.md
+├── esp32-camera-firmware/
+│   └── (your PlatformIO / Arduino code)
+├── chickpea-ai/
+│   ├── notebooks/
+│   │   ├── 01_data_collection.ipynb
+│   │   ├── 02_feature_extraction.ipynb
+│   │   ├── 03_training.ipynb
+│   │   └── 04_evaluation.ipynb
+│   ├── src/
+│   │   ├── capture/
+│   │   ├── dataset/
+│   │   ├── training/
+│   │   └── utils/
+│   ├── datasets/
+│   │   ├── raw/
+│   │   └── processed/
+│   ├── models/
+│   ├── results/
+│   └── figures/

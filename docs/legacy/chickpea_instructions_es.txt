@@ -1,0 +1,28 @@
+ESP32_dataset/
+│
+├── .gitignore
+├── LICENSE
+├── README.md
+├── platformio.ini
+├── partitions.csv
+│
+├── src/
+│   ├── main.cpp
+│   └── app_httpd.cpp
+│
+├── include/
+│   ├── config/
+│   │   └── board_config.h
+│   │
+│   └── camera/
+│       ├── camera_index.h
+│       └── camera_pins.h
+│
+├── docs/
+│   ├── ESP32_CAM.png
+│   ├── connection.png
+│   └── architecture.png
+│
+├── data/
+│
+└── examples/

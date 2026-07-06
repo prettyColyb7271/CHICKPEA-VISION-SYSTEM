@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chickpea Classification SPA</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #0f7f78;
+      --bg-deep: #085f5b;
+      --bg-panel: #8ea78b;
+      --bg-panel-soft: #a9bda8;
+      --accent: #d8a042;
+      --accent-soft: #dfc17e;
+      --text-main: #f1f4f4;
+      --text-muted: #c4d0ce;
+      --ink: #0d1f24;
+      --console-green: #93efcf;
+      --danger: #d06b59;
+      --ok: #6cb28f;
+      --radius: 12px;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Montserrat", sans-serif;
+      background: radial-gradient(circle at 15% 20%, #12928a 0%, var(--bg-main) 38%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .app {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.995);
+      transition: opacity 0.42s ease, transform 0.42s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .splash {
+      justify-content: center;
+      align-items: center;
+      padding: 4vh 4vw;
+      background:
+        linear-gradient(180deg, transparent 0 12%, rgba(255, 255, 255, 0.08) 12% 15%, transparent 15% 100%),
+        radial-gradient(circle at 80% 15%, rgba(255, 219, 145, 0.18), transparent 45%),
+        radial-gradient(circle at 18% 80%, rgba(255, 255, 255, 0.11), transparent 40%),
+        linear-gradient(150deg, #0f7f78 15%, #0a6863 70%, #084e4a 100%);
+    }
+
+    .splash-content {
+      width: min(1180px, 96vw);
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 26px;
+      align-items: center;
+    }
+
+    .hero-title-wrap {
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero-ribbon {
+      clip-path: none;
+      background: #93ad90;
+      color: #0f7f78;
+      padding: 10px 28px;
+      font-family: "Baloo 2", sans-serif;
+      font-size: clamp(2.2rem, 5vw, 5rem);
+      line-height: 0.95;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-shadow: none;
+      box-shadow: var(--shadow);
+      border-radius: 0;
+    }
+
+    .hero-subtitle {
+      justify-self: end;
+      width: fit-content;
+      margin-top: 8px;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 3.6vw, 4rem);
+      text-align: right;
+      color: #e6eff0;
+      text-shadow: 0 2px 0 #1e2f32;
+    }
+
+    .start-hint {
+      margin-top: 34px;
+      font-size: clamp(1rem, 2vw, 2rem);
+      font-weight: 700;
+      color: var(--text-muted);
+      animation: blink 1.15s infinite;
+      text-align: right;
+    }
+
+    @keyframes blink {
+      0%,
+      55% {
+        opacity: 0.95;
+      }
+      56%,
+      100% {
+        opacity: 0.25;
+      }
+    }
+
+    .hero-art {
+      min-height: 48vh;
+      border-radius: 0;
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 0;
+      overflow: hidden;
+    }
+
+    .hero-art img {
+      width: min(90%, 560px);
+      max-height: 88%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.35));
+      z-index: 1;
+    }
+
+    .dashboard {
+      padding: 12px clamp(10px, 1.8vw, 24px) 16px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .global-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .global-top .spacer {
+      flex: 1;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: var(--radius);
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      font-family: "Montserrat", sans-serif;
+      cursor: pointer;
+      color: #0f1111;
+      background: var(--accent-soft);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+      transition: transform 0.14s ease, filter 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.06) saturate(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+    }
+
+    .btn.ghost {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .model-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      background: linear-gradient(90deg, rgba(145, 175, 141, 0.95), rgba(145, 175, 141, 0.76));
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .section-label {
+      font-weight: 800;
+      font-size: clamp(1rem, 1.8vw, 1.65rem);
+      margin-right: 2px;
+    }
+
+    .model-radio {
+      appearance: none;
+      display: none;
+    }
+
+    .model-chip {
+      min-width: 122px;
+      text-align: center;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      color: #081212;
+      border: 2px solid transparent;
+      padding: 10px 14px;
+      font-size: 1.06rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.14s ease, border-color 0.2s ease;
+    }
+
+    .model-chip:hover {
+      transform: translateY(-1px);
+      background: #e8cf92;
+    }
+
+    .model-radio:checked + .model-chip {
+      background: var(--accent);
+      border-color: #f0cc80;
+      box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.18) inset;
+    }
+
+    .tab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0 4px;
+    }
+
+    .tab-btn {
+      min-width: 144px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      box-shadow: 0 0 0 2px rgba(241, 210, 147, 0.28) inset, 0 4px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .tab-content {
+      min-height: 0;
+      overflow: visible;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      padding-top: 8px;
+    }
+
+    .tab-pane {
+      display: none;
+      height: auto;
+      min-height: 0;
+      overflow: visible;
+    }
+
+    .tab-pane.active {
+      display: grid;
+    }
+
+    .params-layout {
+      grid-template-columns: minmax(580px, 1.08fr) minmax(500px, 0.92fr);
+      gap: 12px;
+      height: auto;
+      min-height: 0;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(15, 89, 86, 0.72);
+      border: 2px solid rgba(147, 173, 144, 0.85);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      background: rgba(155, 180, 149, 0.95);
+      color: #f2f3f3;
+      font-weight: 800;
+      font-size: clamp(1rem, 1.6vw, 1.7rem);
+      text-align: center;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    .panel-body {
+      padding: 12px;
+      overflow: auto;
+      min-height: 0;
+    }
+
+    .validation-left-body {
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: 10px;
+      min-height: 0;
+      overflow: visible;
+    }
+
+    .example-list {
+      display: grid;
+      gap: 10px;
+      max-height: none;
+      overflow: visible;
+      padding-right: 4px;
+    }
+
+    .example-card {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      min-height: 250px;
+    }
+
+    .example-thumb {
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    .example-thumb.error {
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    .example-meta {
+      padding: 10px 10px 12px 0;
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      font-size: 0.95rem;
+    }
+
+    .example-stats {
+      font-family: Consolas, monospace;
+      font-size: 0.86rem;
+      color: #d9e9e7;
+      background: rgba(0, 0, 0, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      padding: 6px 8px;
+      white-space: pre-wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      width: fit-content;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      color: #0f1819;
+      background: #aad8ba;
+    }
+
+    .badge.error {
+      background: #f1b4a9;
+    }
+
+    .metrics-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .kpi h4 {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .kpi p {
+      margin: 3px 0 0;
+      font-size: 1.26rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.96rem;
+      background: rgba(0, 0, 0, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+      table-layout: fixed;
+    }
+
+    .matrix-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 8px;
+    }
+
+    .matrix th,
+    .matrix td {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-align: center;
+      padding: 10px 8px;
+      white-space: nowrap;
+    }
+
+    .matrix th {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .decision-list {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.36;
+      color: #deecea;
+      font-size: 0.89rem;
+    }
+
+    .tree-placeholder {
+      min-height: 116px;
+      border-radius: 10px;
+      border: 2px dashed rgba(255, 255, 255, 0.32);
+      display: grid;
+      place-items: center;
+      color: #d6e4e2;
+      text-align: center;
+      padding: 14px;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.1);
+    }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .asset-card {
+      background: rgba(0, 0, 0, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 240px;
+    }
+
+    .panel-body.metrics-grid,
+    .panel-body.validation-left-body {
+      overflow: visible;
+    }
+
+    .asset-card h4 {
+      margin: 0;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.95rem;
+      background: rgba(155, 180, 149, 0.4);
+    }
+
+    .asset-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .asset-card.empty {
+      display: grid;
+      place-items: center;
+      color: #d4e7e4;
+      font-weight: 700;
+      text-align: center;
+      padding: 10px;
+    }
+
+    .event-log {
+      max-height: 120px;
+      overflow-y: auto;
+      display: grid;
+      gap: 5px;
+    }
+
+    .event-log-item {
+      font-size: 0.82rem;
+      color: #dbe7e6;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+
+    .training-layout {
+      grid-template-columns: 1.03fr 0.97fr;
+      gap: 12px;
+      height: auto;
+      min-height: 0;
+      align-items: start;
+    }
+
+    .training-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-height: 0;
+    }
+
+    .capture-preview {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 12px;
+      align-items: center;
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 160px;
+    }
+
+    .capture-image {
+      width: 100%;
+      aspect-ratio: 1;
+      min-height: 120px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      object-fit: cover;
+      background: #52746e;
+    }
+
+    .prediction-text {
+      font-size: clamp(1rem, 1.8vw, 1.45rem);
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .subtle {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .decision-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .correction-row {
+      display: none;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .correction-row.active {
+      display: flex;
+    }
+
+    select,
+    input[type="number"],
+    input[type="text"] {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9px;
+      padding: 9px 10px;
+      background: rgba(255, 255, 255, 0.13);
+      color: #fff;
+      font-weight: 700;
+      min-width: 110px;
+    }
+
+    input::placeholder {
+      color: #dbe4e3;
+      opacity: 0.65;
+    }
+
+    .chart-card {
+      height: 235px;
+      min-height: 235px;
+      max-height: 235px;
+      background: rgba(0, 0, 0, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 6px;
+    }
+
+    .chart-card h4 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .chart-card canvas {
+      min-height: 0;
+      width: 100% !important;
+      height: 185px !important;
+    }
+
+    .training-right {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-height: 0;
+    }
+
+    .connection-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(110px, 1fr));
+      gap: 8px;
+    }
+
+    .conn-box {
+      background: rgba(147, 173, 144, 0.95);
+      border-radius: 10px;
+      color: #0f1315;
+      font-size: 0.98rem;
+      font-weight: 800;
+      padding: 8px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .serial-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .serial-controls label {
+      display: grid;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #d8ece8;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .serial-controls select {
+      min-width: 0;
+    }
+
+    select option {
+      color: #0d1f24;
+      background: #e7efed;
+      font-weight: 700;
+    }
+
+    .serial-actions {
+      display: flex;
+      align-items: end;
+      justify-content: center;
+    }
+
+    .monitor {
+      min-height: 300px;
+      border-radius: 12px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 12%),
+        repeating-linear-gradient(90deg, rgba(120, 180, 170, 0.08) 0 1px, transparent 1px 18px),
+        #050a0a;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 0 0 1px rgba(115, 250, 218, 0.13);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .monitor::after {
+      content: "VISOR ESP32";
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      color: rgba(153, 241, 217, 0.8);
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+    }
+
+    .monitor-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-family: Consolas, monospace;
+      color: var(--console-green);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 20px;
+      opacity: 0.9;
+    }
+
+    .monitor-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.16);
+      display: none;
+    }
+
+    .terminal {
+      background: #053f3d;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 260px;
+      overflow: hidden;
+    }
+
+    .terminal-title {
+      background: rgba(155, 180, 149, 0.95);
+      color: #ecf0ef;
+      font-size: clamp(1rem, 1.6vw, 2rem);
+      font-weight: 800;
+      text-align: center;
+      padding: 6px;
+    }
+
+    .terminal-output {
+      padding: 10px;
+      overflow-y: auto;
+      min-height: 170px;
+      font-family: Consolas, monospace;
+      color: var(--console-green);
+      font-size: 1.02rem;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      background: rgba(5, 24, 24, 0.45);
+    }
+
+    .terminal-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.14);
+    }
+
+    .terminal-prompt {
+      font-family: Consolas, monospace;
+      color: var(--console-green);
+      font-weight: 700;
+    }
+
+    .terminal-input {
+      flex: 1;
+      min-width: 0;
+      font-family: Consolas, monospace;
+      background: rgba(4, 10, 10, 0.55);
+      border: 1px solid rgba(157, 245, 222, 0.3);
+    }
+
+    .lighting-layout {
+      grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+      gap: 12px;
+      min-height: 0;
+      height: auto;
+      align-items: start;
+    }
+
+    .lighting-left {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .lighting-left > .panel-body,
+    .lighting-right > .panel-body {
+      overflow: visible;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(72px, 1fr));
+      gap: 8px;
+    }
+
+    .input-cell {
+      display: grid;
+      gap: 4px;
+    }
+
+    .input-cell label {
+      font-size: 0.74rem;
+      color: #dbe8e6;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .lighting-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .lighting-right {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .dual-chart {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .chart-shell {
+      background: rgba(170, 192, 208, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 8px;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 6px;
+    }
+
+    .chart-shell h4 {
+      margin: 0;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #e8f2f1;
+    }
+
+    .chart-shell canvas {
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0;
+    }
+
+    .lighting-illustration-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 0;
+      align-items: start;
+      flex: 0 0 auto;
+    }
+
+    .illustration-card {
+      background: rgba(0, 0, 0, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 0;
+      height: auto;
+    }
+
+    .illustration-card h4 {
+      margin: 0;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.95rem;
+      background: rgba(155, 180, 149, 0.4);
+    }
+
+    .illustration-card img {
+      width: 100%;
+      height: auto;
+      max-height: 240px;
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 6px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .octagon-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      min-height: 0;
+      align-items: start;
+      flex: 0 0 auto;
+    }
+
+    .octagon-grid .chart-shell {
+      min-height: 240px;
+      height: auto;
+    }
+
+    .octagon-grid .chart-shell canvas {
+      height: 190px !important;
+    }
+
+    .lighting-terminal {
+      min-height: 190px !important;
+      flex: 0 0 auto;
+    }
+
+    .lighting-terminal .terminal-output {
+      min-height: 110px;
+    }
+
+    .hint {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1180px) {
+      .splash-content {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-subtitle,
+      .start-hint {
+        text-align: left;
+        justify-self: start;
+      }
+
+      .params-layout,
+      .training-layout,
+      .lighting-layout,
+      .dual-chart {
+        grid-template-columns: 1fr;
+      }
+
+      .lighting-illustration-grid,
+      .octagon-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .example-card {
+        grid-template-columns: 1fr;
+        min-height: 0;
+      }
+
+      .example-thumb {
+        min-height: 240px;
+      }
+
+      .training-right {
+        grid-template-rows: auto auto minmax(260px, 1fr) minmax(240px, 1fr);
+      }
+
+      .connection-row {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+      }
+
+      .serial-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .hero-ribbon {
+        clip-path: none;
+      }
+
+      .capture-preview {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-row {
+        grid-template-columns: 1fr;
+      }
+
+      .input-grid {
+        grid-template-columns: repeat(2, minmax(72px, 1fr));
+      }
+
+      .model-strip {
+        gap: 10px;
+      }
+
+      .tab-btn {
+        min-width: 108px;
+        padding: 8px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="splashScreen" class="screen splash active" aria-label="Splash screen">
+      <div class="splash-content">
+        <div class="hero-title-wrap">
+          <div class="hero-ribbon">Chickpea</div>
+          <div class="hero-ribbon">Classification</div>
+          <div class="hero-subtitle">Artificial Vision Model</div>
+          <div class="start-hint">Press any key or click to start</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="images/Chickpea.png" alt="Chickpea splash art" />
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboardScreen" class="screen dashboard" aria-label="Dashboard">
+      <div class="global-top">
+        <button id="globalBackBtn" class="btn" type="button">Back</button>
+        <div class="spacer"></div>
+      </div>
+
+      <div class="model-strip">
+        <div class="section-label">Select a model:</div>
+        <label>
+          <input class="model-radio" type="radio" name="model" value="ChatGPT" />
+          <span class="model-chip">ChatGPT</span>
+        </label>
+        <label>
+          <input class="model-radio" type="radio" name="model" value="Gemini" />
+          <span class="model-chip">Gemini</span>
+        </label>
+      </div>
+
+      <div class="tab-content">
+        <div id="tabStrip" class="tab-strip">
+          <button type="button" class="btn tab-btn" data-tab="parameters" disabled>Parameters</button>
+          <button type="button" class="btn tab-btn" data-tab="training" disabled>Training</button>
+          <button type="button" class="btn tab-btn" data-tab="lighting" disabled>Lighting</button>
+          <span id="modelTag" class="hint hidden"></span>
+        </div>
+
+        <div id="parametersPane" class="tab-pane params-layout">
+          <article class="panel">
+            <header class="panel-header">Validation - Sample Results</header>
+            <div class="panel-body validation-left-body">
+              <div class="example-list" id="exampleList"></div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <header class="panel-header">Metrics and Decision View</header>
+            <div class="panel-body metrics-grid">
+              <div class="kpi-row">
+                <div class="kpi">
+                  <h4>Accuracy</h4>
+                  <p id="kpiAccuracy">0.00%</p>
+                </div>
+                <div class="kpi">
+                  <h4>Precision</h4>
+                  <p id="kpiPrecision">0.00%</p>
+                </div>
+                <div class="kpi">
+                  <h4>Total Samples</h4>
+                  <p id="kpiSamples">0</p>
+                </div>
+              </div>
+
+              <div class="matrix-wrap">
+                <table class="matrix" aria-label="Confusion matrix">
+                  <thead>
+                    <tr>
+                      <th>Actual \\ Pred</th>
+                      <th>Healthy</th>
+                      <th>Humidity</th>
+                      <th>Rocks</th>
+                      <th>Damaged</th>
+                      <th>Training</th>
+                    </tr>
+                  </thead>
+                  <tbody id="confusionBody"></tbody>
+                </table>
+              </div>
+
+              <div class="asset-grid">
+                <div id="confusionAsset" class="asset-card empty">Confusion matrix image not loaded yet.</div>
+                <div id="treeAsset" class="asset-card empty">Decision tree image not loaded yet.</div>
+              </div>
+
+              <div>
+                <h4>Decision Parameters</h4>
+                <ul class="decision-list" id="decisionParamsList"></ul>
+              </div>
+
+              <div class="tree-placeholder">
+                Decision Tree Placeholder<br />
+                Ready for image or SVG render from notebook output
+              </div>
+
+              <div>
+                <h4>Training Event Log</h4>
+                <div class="event-log" id="eventLog"></div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div id="trainingPane" class="tab-pane training-layout">
+          <article class="panel training-left">
+            <header class="panel-header">Training Model</header>
+            <div class="panel-body" style="display:grid;grid-template-rows:auto auto auto 235px 235px;gap:10px;min-height:0;overflow:visible;align-content:start;">
+              <div class="decision-row">
+                <button id="captureBtn" class="btn primary" type="button">Capture Picture</button>
+                <button id="captureReferenceBtn" class="btn" type="button">Capture Reference</button>
+                <button id="saveYesBtn" class="btn" type="button" disabled>Yes - Save Training</button>
+                <button id="saveNoBtn" class="btn" type="button" disabled>No - Wrong Label</button>
+              </div>
+
+              <div class="capture-preview">
+                <img id="captureImage" class="capture-image" alt="Captured chickpea" />
+                <div>
+                  <div class="subtle">Prediction model:</div>
+                  <div id="predictionText" class="prediction-text">No image captured yet</div>
+                  <div id="captureCounterText" class="subtle">Capture #0</div>
+                </div>
+              </div>
+
+              <div id="correctionRow" class="correction-row">
+                <label for="correctionSelect" class="subtle">Correct label:</label>
+                <select id="correctionSelect">
+                  <option value="Healthy">Healthy</option>
+                  <option value="Humidity">Humidity</option>
+                  <option value="Rocks">Rocks</option>
+                  <option value="Damaged">Damaged</option>
+                  <option value="Training">Training</option>
+                </select>
+                <button id="saveCorrectionBtn" class="btn primary" type="button">Save Corrected Label</button>
+              </div>
+
+              <div class="chart-card">
+                <h4>Training Outcomes</h4>
+                <canvas id="trainingBarChart" aria-label="Training bar chart"></canvas>
+              </div>
+
+              <div class="chart-card">
+                <h4>Reduced Error Matrix</h4>
+                <canvas id="trainingDoughnutChart" aria-label="Error matrix chart"></canvas>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel training-right">
+            <header class="panel-header">Camera and Terminal</header>
+            <div class="panel-body" style="display:grid;grid-template-rows:auto auto 300px 260px;gap:10px;min-height:0;overflow:visible;align-content:start;">
+              <div class="connection-row">
+                <div class="conn-box"><span>PORT</span><strong id="connPort">-</strong></div>
+                <div class="conn-box"><span>BAUDIOS</span><strong id="connBaud">-</strong></div>
+                <div class="conn-box"><span>REFERENCE</span><strong id="connReference">13 MM</strong></div>
+                <div class="conn-box"><span>DEVICE</span><strong id="connDevice">ESP32 CAM</strong></div>
+              </div>
+
+              <div class="serial-controls">
+                <label for="comPortSelect">COM Port
+                  <select id="comPortSelect"></select>
+                </label>
+                <label for="baudRateSelect">Baud Rate
+                  <select id="baudRateSelect"></select>
+                </label>
+                <label for="referenceMmInput">Reference (mm)
+                  <input id="referenceMmInput" type="number" min="0.1" step="0.1" value="13" />
+                </label>
+                <div class="serial-actions">
+                  <button id="serialToggleBtn" type="button" class="btn primary">Connect</button>
+                </div>
+              </div>
+
+              <div class="monitor" aria-label="Simulated camera monitor">
+                <img id="monitorImage" class="monitor-image" alt="Live ESP32 camera stream" />
+                <div class="monitor-overlay" id="monitorOverlay">
+                  Camera stream active\n\nReady for capture command
+                </div>
+              </div>
+
+              <div class="terminal">
+                <div class="terminal-title">Terminal</div>
+                <div id="terminalOutput" class="terminal-output"></div>
+                <div class="terminal-input-row">
+                  <span class="terminal-prompt">&gt;</span>
+                  <input id="terminalInput" class="terminal-input" type="text" placeholder="Type command and press Enter" />
+                  <button id="terminalSendBtn" type="button" class="btn primary">Send</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div id="lightingPane" class="tab-pane lighting-layout">
+          <article class="panel lighting-left">
+            <header class="panel-header">Establish Lighting Values</header>
+            <div class="panel-body" style="display:grid;grid-template-rows:auto auto auto auto;gap:10px;min-height:0;overflow:visible;">
+              <div class="subtle">Measure lux values in each point and update charts dynamically.</div>
+
+              <div>
+                <h4 style="margin:0 0 6px;">Top Panel (lx)</h4>
+                <div id="topInputs" class="input-grid"></div>
+              </div>
+
+              <div>
+                <h4 style="margin:0 0 6px;">Bottom Panel (lx)</h4>
+                <div id="bottomInputs" class="input-grid"></div>
+              </div>
+
+              <div class="lighting-actions">
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                  <button id="updateLightingBtn" type="button" class="btn primary">Update Charts</button>
+                  <button id="resetLightingBtn" type="button" class="btn danger">Clear / Reset</button>
+                  <button id="exportLightingPngBtn" type="button" class="btn">Export PNG Charts</button>
+                </div>
+                <span class="hint">State is preserved while you navigate tabs.</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel lighting-right">
+            <header class="panel-header">Lighting Analysis</header>
+            <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow:visible;align-items:stretch;">
+              <div class="lighting-illustration-grid">
+                <div class="illustration-card">
+                  <h4>Top Panel Reference</h4>
+                  <img src="images/top.png" alt="Top lighting points reference" />
+                </div>
+                <div class="illustration-card">
+                  <h4>Bottom Panel Reference</h4>
+                  <img src="images/bottom.png" alt="Bottom lighting points reference" />
+                </div>
+              </div>
+
+              <div class="octagon-grid">
+                <div class="chart-shell">
+                  <h4>Top Octagonal Graph</h4>
+                  <canvas id="lightingTopRadarChart"></canvas>
+                </div>
+                <div class="chart-shell">
+                  <h4>Bottom Octagonal Graph</h4>
+                  <canvas id="lightingBottomRadarChart"></canvas>
+                </div>
+              </div>
+
+              <div class="terminal lighting-terminal">
+                <div class="terminal-title">Terminal</div>
+                <div id="lightingTerminal" class="terminal-output"></div>
+                <div class="terminal-input-row">
+                  <span class="terminal-prompt">&gt;</span>
+                  <span class="hint">Use dashboard terminal commands for lighting status.</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        splashReady: true,
+        model: "",
+        activeTab: "parameters",
+        socket: null,
+        serialConnected: false,
+        referenceMm: 13,
+        topLux: Array(9).fill(0),
+        bottomLux: Array(9).fill(0),
+        examples: [],
+        decisions: [],
+        confusion: {
+          Healthy: { Healthy: 0, Humidity: 0, Rocks: 0, Damaged: 0, Training: 0 },
+          Humidity: { Healthy: 0, Humidity: 0, Rocks: 0, Damaged: 0, Training: 0 },
+          Rocks: { Healthy: 0, Humidity: 0, Rocks: 0, Damaged: 0, Training: 0 },
+          Damaged: { Healthy: 0, Humidity: 0, Rocks: 0, Damaged: 0, Training: 0 },
+          Training: { Healthy: 0, Humidity: 0, Rocks: 0, Damaged: 0, Training: 0 }
+        },
+        trainingStats: {
+          correct: 0,
+          incorrect: 0,
+          saved: 0
+        },
+        metrics: {
+          accuracy: null,
+          precision: null,
+          totalSamples: 0
+        },
+        pendingValidation: false,
+        waitingCorrection: false,
+        captureIndex: 0,
+        availablePorts: [],
+        availableBauds: [500000, 9600, 57600, 115200, 230400, 460800, 921600],
+        validationAssets: {
+          confusionMatrixUrl: "",
+          decisionTreeUrl: ""
+        }
+      };
+
+      const el = {
+        splashScreen: document.getElementById("splashScreen"),
+        dashboardScreen: document.getElementById("dashboardScreen"),
+        backBtn: document.getElementById("globalBackBtn"),
+        modelRadios: Array.from(document.querySelectorAll(".model-radio")),
+        tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
+        modelTag: document.getElementById("modelTag"),
+        panes: {
+          parameters: document.getElementById("parametersPane"),
+          training: document.getElementById("trainingPane"),
+          lighting: document.getElementById("lightingPane")
+        },
+        exampleList: document.getElementById("exampleList"),
+        confusionBody: document.getElementById("confusionBody"),
+        decisionParamsList: document.getElementById("decisionParamsList"),
+        kpiAccuracy: document.getElementById("kpiAccuracy"),
+        kpiPrecision: document.getElementById("kpiPrecision"),
+        kpiSamples: document.getElementById("kpiSamples"),
+        eventLog: document.getElementById("eventLog"),
+        captureBtn: document.getElementById("captureBtn"),
+        captureReferenceBtn: document.getElementById("captureReferenceBtn"),
+        saveYesBtn: document.getElementById("saveYesBtn"),
+        saveNoBtn: document.getElementById("saveNoBtn"),
+        saveCorrectionBtn: document.getElementById("saveCorrectionBtn"),
+        correctionRow: document.getElementById("correctionRow"),
+        correctionSelect: document.getElementById("correctionSelect"),
+        captureImage: document.getElementById("captureImage"),
+        predictionText: document.getElementById("predictionText"),
+        captureCounterText: document.getElementById("captureCounterText"),
+        monitorImage: document.getElementById("monitorImage"),
+        monitorOverlay: document.getElementById("monitorOverlay"),
+        terminalOutput: document.getElementById("terminalOutput"),
+        terminalInput: document.getElementById("terminalInput"),
+        terminalSendBtn: document.getElementById("terminalSendBtn"),
+        lightingTerminal: document.getElementById("lightingTerminal"),
+        updateLightingBtn: document.getElementById("updateLightingBtn"),
+        resetLightingBtn: document.getElementById("resetLightingBtn"),
+        exportLightingPngBtn: document.getElementById("exportLightingPngBtn"),
+        topInputs: document.getElementById("topInputs"),
+        bottomInputs: document.getElementById("bottomInputs"),
+        connPort: document.getElementById("connPort"),
+        connBaud: document.getElementById("connBaud"),
+        connReference: document.getElementById("connReference"),
+        comPortSelect: document.getElementById("comPortSelect"),
+        baudRateSelect: document.getElementById("baudRateSelect"),
+        referenceMmInput: document.getElementById("referenceMmInput"),
+        serialToggleBtn: document.getElementById("serialToggleBtn")
+        ,
+        confusionAsset: document.getElementById("confusionAsset"),
+        treeAsset: document.getElementById("treeAsset")
+      };
+
+      const charts = {
+        trainingBar: null,
+        trainingDoughnut: null,
+        lightingTopRadar: null,
+        lightingBottomRadar: null
+      };
+
+      function nowStamp() {
+        return new Date().toLocaleString();
+      }
+
+      function formatReferenceText(referenceMm) {
+        return String(Number(referenceMm).toFixed(1)).replace(/\.0$/, "") + " MM";
+      }
+
+      function addTerminalLine(text) {
+        el.terminalOutput.textContent += (el.terminalOutput.textContent ? "\n" : "") + text;
+        el.terminalOutput.scrollTop = el.terminalOutput.scrollHeight;
+      }
+
+      function addLightingLine(text) {
+        el.lightingTerminal.textContent += (el.lightingTerminal.textContent ? "\n" : "") + text;
+        el.lightingTerminal.scrollTop = el.lightingTerminal.scrollHeight;
+      }
+
+      function addEventLog(text) {
+        const item = document.createElement("div");
+        item.className = "event-log-item";
+        item.textContent = "[" + nowStamp() + "] " + text;
+        el.eventLog.prepend(item);
+      }
+
+      async function fetchJson(url, options) {
+        const res = await fetch(url, options);
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status + " on " + url);
+        }
+        return res.json();
+      }
+
+      function setScreen(target) {
+        if (target === "dashboard") {
+          el.splashScreen.classList.remove("active");
+          el.dashboardScreen.classList.add("active");
+          return;
+        }
+        el.dashboardScreen.classList.remove("active");
+        el.splashScreen.classList.add("active");
+      }
+
+      function updateTabEnablement() {
+        const enabled = Boolean(state.model);
+        el.tabButtons.forEach(function (btn) {
+          btn.disabled = !enabled;
+        });
+
+        if (!enabled) {
+          Object.values(el.panes).forEach(function (pane) {
+            pane.classList.remove("active");
+          });
+          el.modelTag.classList.add("hidden");
+          return;
+        }
+
+        el.modelTag.classList.remove("hidden");
+        el.modelTag.textContent = "Active model: " + state.model;
+        activateTab(state.activeTab);
+      }
+
+      function activateTab(tabName) {
+        if (!state.model) return;
+        state.activeTab = tabName;
+        el.tabButtons.forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+
+        Object.entries(el.panes).forEach(function (entry) {
+          const paneKey = entry[0];
+          const paneEl = entry[1];
+          paneEl.classList.toggle("active", paneKey === tabName);
+        });
+      }
+
+      function updateSerialUi(status) {
+        state.serialConnected = Boolean(status.connected);
+        el.connPort.textContent = status.port || "-";
+        el.connBaud.textContent = status.baud_rate || "-";
+        el.connReference.textContent = formatReferenceText(state.referenceMm);
+        el.serialToggleBtn.textContent = state.serialConnected ? "Disconnect" : "Connect";
+        el.serialToggleBtn.classList.toggle("danger", state.serialConnected);
+
+        const modelName = state.model || "none";
+        const serial = state.serialConnected ? "connected" : "disconnected";
+        el.monitorOverlay.textContent =
+          "Camera stream active\nPORT " + (status.port || "N/A") +
+          " | BAUD " + (status.baud_rate || "N/A") +
+          "\nRef: " + formatReferenceText(state.referenceMm) +
+          "\nModel: " + modelName + "\nSerial: " + serial;
+
+        if (!state.serialConnected) {
+          el.monitorImage.style.display = "none";
+          el.monitorImage.src = "";
+          el.monitorOverlay.style.display = "grid";
+        }
+      }
+
+      function applyReferenceValue() {
+        const value = Number(el.referenceMmInput.value || 0);
+        if (!Number.isFinite(value) || value <= 0) {
+          el.referenceMmInput.value = String(state.referenceMm);
+          addTerminalLine("Invalid reference value. Keeping " + formatReferenceText(state.referenceMm) + ".");
+          return;
+        }
+        state.referenceMm = value;
+        el.connReference.textContent = formatReferenceText(state.referenceMm);
+        updateSerialUi({
+          connected: state.serialConnected,
+          port: el.connPort.textContent === "-" ? null : el.connPort.textContent,
+          baud_rate: el.connBaud.textContent === "-" ? null : Number(el.connBaud.textContent)
+        });
+        addTerminalLine("Reference updated to " + formatReferenceText(state.referenceMm) + ".");
+      }
+
+      function downloadChartWithValues(chart, title, values) {
+        const source = chart.canvas;
+        const lineHeight = 18;
+        const footerRows = values.length + 2;
+        const exportCanvas = document.createElement("canvas");
+        exportCanvas.width = source.width;
+        exportCanvas.height = source.height + footerRows * lineHeight + 16;
+
+        const ctx = exportCanvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.fillStyle = "#0f5f5b";
+        ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+        ctx.drawImage(source, 0, 0);
+
+        const footerStart = source.height + 20;
+        ctx.fillStyle = "#e8f2f1";
+        ctx.font = "bold 14px Montserrat, sans-serif";
+        ctx.fillText(title + " values", 12, footerStart);
+
+        ctx.font = "13px Consolas, monospace";
+        values.forEach(function (v, i) {
+          const row = Math.floor(i / 3);
+          const col = i % 3;
+          const x = 12 + col * 170;
+          const y = footerStart + (row + 1) * lineHeight;
+          ctx.fillText("P" + (i + 1) + ": " + Number(v || 0).toFixed(2), x, y);
+        });
+
+        const link = document.createElement("a");
+        link.href = exportCanvas.toDataURL("image/png");
+        link.download = title.toLowerCase().replace(/\s+/g, "_") + "_" + Date.now() + ".png";
+        link.click();
+      }
+
+      function exportLightingChartsPng() {
+        syncLuxFromInputs();
+        updateLightingCharts();
+        downloadChartWithValues(charts.lightingTopRadar, "top_octagonal_graph", state.topLux);
+        downloadChartWithValues(charts.lightingBottomRadar, "bottom_octagonal_graph", state.bottomLux);
+        addLightingLine("Exported Top and Bottom octagonal PNG charts with values.");
+      }
+
+      function renderPortAndBaudSelects() {
+        el.comPortSelect.innerHTML = "";
+        if (!state.availablePorts.length) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "No COM detected";
+          el.comPortSelect.append(opt);
+        } else {
+          state.availablePorts.forEach(function (p) {
+            const opt = document.createElement("option");
+            opt.value = p;
+            opt.textContent = p;
+            el.comPortSelect.append(opt);
+          });
+        }
+
+        el.baudRateSelect.innerHTML = "";
+        state.availableBauds.forEach(function (b) {
+          const opt = document.createElement("option");
+          opt.value = String(b);
+          opt.textContent = String(b);
+          el.baudRateSelect.append(opt);
+        });
+      }
+
+      function renderExamples() {
+        el.exampleList.innerHTML = "";
+        if (!state.examples.length) {
+          const empty = document.createElement("div");
+          empty.className = "subtle";
+          empty.textContent = "No real examples yet. Capture and validate to populate this list.";
+          el.exampleList.append(empty);
+          return;
+        }
+
+        state.examples.slice(0, 10).forEach(function (sample) {
+          const card = document.createElement("article");
+          card.className = "example-card";
+
+          const thumb = document.createElement("img");
+          thumb.className = "example-thumb" + (sample.status === "error" ? " error" : "");
+          thumb.src = sample.image_url || "images/placeholder.png";
+          thumb.alt = sample.filename || "sample";
+
+          const meta = document.createElement("div");
+          meta.className = "example-meta";
+          const badge = document.createElement("span");
+          badge.className = "badge" + (sample.status === "error" ? " error" : "");
+          badge.textContent = sample.status || "sample";
+          const title = document.createElement("strong");
+          title.textContent = (sample.filename || "image") + " | Actual: " + (sample.actual || "-");
+          const detail = document.createElement("span");
+          detail.textContent = "Predicted: " + (sample.predicted || "-");
+
+          const stats = document.createElement("div");
+          stats.className = "example-stats";
+          const mean = sample.mean_xyz || ["-", "-", "-"];
+          const std = sample.std_xyz || ["-", "-", "-"];
+          const rms = sample.rms_xyz || ["-", "-", "-"];
+          stats.textContent =
+            "Mean (X,Y,Z): " + mean.join(", ") + "\n" +
+            "Std (X,Y,Z): " + std.join(", ") + "\n" +
+            "RMS (X,Y,Z): " + rms.join(", ");
+
+          meta.append(badge, title, detail, stats);
+
+          card.append(thumb, meta);
+          el.exampleList.append(card);
+        });
+      }
+
+      function renderValidationAssets() {
+        function renderAsset(container, title, url, emptyText) {
+          container.innerHTML = "";
+          if (!url) {
+            container.className = "asset-card empty";
+            container.textContent = emptyText;
+            return;
+          }
+
+          container.className = "asset-card";
+          const h4 = document.createElement("h4");
+          h4.textContent = title;
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = title;
+          container.append(h4, img);
+        }
+
+        renderAsset(
+          el.confusionAsset,
+          "Confusion Matrix",
+          state.validationAssets.confusionMatrixUrl,
+          "Confusion matrix image not loaded yet."
+        );
+        renderAsset(
+          el.treeAsset,
+          "Decision Tree",
+          state.validationAssets.decisionTreeUrl,
+          "Decision tree image not loaded yet."
+        );
+      }
+
+      function renderDecisionParams() {
+        el.decisionParamsList.innerHTML = "";
+        const list = state.decisions.length ? state.decisions : [
+          "Decision log will be provided by backend model inference.",
+          "Each item will describe why the model selected a class.",
+          "Notebook-generated feature importance can be displayed here."
+        ];
+
+        list.forEach(function (entry) {
+          const li = document.createElement("li");
+          li.textContent = entry;
+          el.decisionParamsList.append(li);
+        });
+      }
+
+      function renderConfusion() {
+        const order = ["Healthy", "Humidity", "Rocks", "Damaged", "Training"];
+        el.confusionBody.innerHTML = "";
+        order.forEach(function (actual) {
+          const tr = document.createElement("tr");
+          const labelTd = document.createElement("th");
+          labelTd.textContent = actual;
+          tr.append(labelTd);
+          order.forEach(function (pred) {
+            const td = document.createElement("td");
+            td.textContent = (state.confusion[actual] && state.confusion[actual][pred]) || 0;
+            tr.append(td);
+          });
+          el.confusionBody.append(tr);
+        });
+      }
+
+      function computeKPIs() {
+        const labels = ["Healthy", "Humidity", "Rocks", "Damaged", "Training"];
+        let total = 0;
+        let correct = 0;
+
+        labels.forEach(function (a) {
+          labels.forEach(function (p) {
+            const value = (state.confusion[a] && state.confusion[a][p]) || 0;
+            total += value;
+            if (a === p) correct += value;
+          });
+        });
+
+        const backendHasMetrics =
+          state.metrics &&
+          typeof state.metrics.accuracy === "number" &&
+          typeof state.metrics.precision === "number";
+
+        const accuracy = backendHasMetrics
+          ? Number(state.metrics.accuracy)
+          : (total ? (correct / total) * 100 : 0);
+
+        const precision = backendHasMetrics
+          ? Number(state.metrics.precision)
+          : (total ? (correct / total) * 100 : 0);
+
+        const totalSamples = backendHasMetrics && typeof state.metrics.totalSamples === "number"
+          ? Number(state.metrics.totalSamples)
+          : total;
+
+        el.kpiAccuracy.textContent = accuracy.toFixed(2) + "%";
+        el.kpiPrecision.textContent = precision.toFixed(2) + "%";
+        el.kpiSamples.textContent = String(totalSamples);
+      }
+
+      function syncLuxFromInputs() {
+        state.topLux = Array.from(el.topInputs.querySelectorAll("input")).map(function (inp) {
+          return Number(inp.value || 0);
+        });
+        state.bottomLux = Array.from(el.bottomInputs.querySelectorAll("input")).map(function (inp) {
+          return Number(inp.value || 0);
+        });
+      }
+
+      function writeLuxToInputs() {
+        Array.from(el.topInputs.querySelectorAll("input")).forEach(function (inp, idx) {
+          inp.value = state.topLux[idx] || 0;
+        });
+        Array.from(el.bottomInputs.querySelectorAll("input")).forEach(function (inp, idx) {
+          inp.value = state.bottomLux[idx] || 0;
+        });
+      }
+
+      function updateLightingCharts() {
+        syncLuxFromInputs();
+        const labels = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"];
+
+        charts.lightingTopRadar.data.labels = labels;
+        charts.lightingTopRadar.data.datasets[0].data = state.topLux;
+        charts.lightingTopRadar.update();
+
+        charts.lightingBottomRadar.data.labels = labels;
+        charts.lightingBottomRadar.data.datasets[0].data = state.bottomLux;
+        charts.lightingBottomRadar.update();
+      }
+
+      function resetLighting() {
+        state.topLux = Array(9).fill(0);
+        state.bottomLux = Array(9).fill(0);
+        writeLuxToInputs();
+        updateLightingCharts();
+        addLightingLine("Lighting values cleared.");
+      }
+
+      async function loadBackendData() {
+        try {
+          const payload = await fetchJson("/api/bootstrap");
+          state.availablePorts = payload.ports || [];
+          state.availableBauds = payload.baud_rates || state.availableBauds;
+          state.examples = payload.examples || [];
+          state.validationAssets = {
+            confusionMatrixUrl: payload.validation_assets ? (payload.validation_assets.confusion_matrix_url || "") : "",
+            decisionTreeUrl: payload.validation_assets ? (payload.validation_assets.decision_tree_url || "") : ""
+          };
+          state.decisions = payload.metrics && payload.metrics.decision_parameters ? payload.metrics.decision_parameters : [];
+          state.metrics = {
+            accuracy: payload.metrics && typeof payload.metrics.accuracy === "number" ? payload.metrics.accuracy : null,
+            precision: payload.metrics && typeof payload.metrics.precision === "number" ? payload.metrics.precision : null,
+            totalSamples: payload.metrics && typeof payload.metrics.total_samples === "number" ? payload.metrics.total_samples : 0
+          };
+          state.confusion = payload.confusion_matrix || state.confusion;
+          state.trainingStats = payload.training_stats || state.trainingStats;
+          renderPortAndBaudSelects();
+
+          if (payload.serial_status) {
+            updateSerialUi(payload.serial_status);
+          }
+          if (payload.serial_status && payload.serial_status.port) {
+            el.comPortSelect.value = payload.serial_status.port;
+          }
+          if (payload.serial_status && payload.serial_status.baud_rate) {
+            el.baudRateSelect.value = String(payload.serial_status.baud_rate);
+          }
+
+          renderExamples();
+          renderValidationAssets();
+          renderDecisionParams();
+          renderConfusion();
+          computeKPIs();
+        } catch (err) {
+          addTerminalLine("Backend bootstrap unavailable: " + err.message);
+          renderPortAndBaudSelects();
+        }
+      }
+
+      function sendBackendCommand(command) {
+        if (!state.socket) {
+          addTerminalLine("Socket unavailable. Start backend app.py first.");
+          return;
+        }
+        state.socket.emit("terminal_command", {
+          command: command,
+          model: state.model
+        });
+      }
+
+      async function toggleSerialConnection() {
+        const port = el.comPortSelect.value;
+        const baudRate = Number(el.baudRateSelect.value);
+
+        if (!state.serialConnected) {
+          try {
+            const payload = await fetchJson("/api/serial/connect", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ port: port, baud_rate: baudRate })
+            });
+            updateSerialUi(payload);
+            addTerminalLine("Connected to " + payload.port + " at " + payload.baud_rate + ".");
+          } catch (err) {
+            addTerminalLine("Connection failed: " + err.message);
+          }
+          return;
+        }
+
+        try {
+          const payload = await fetchJson("/api/serial/disconnect", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({})
+          });
+          updateSerialUi(payload);
+          addTerminalLine("Serial disconnected.");
+        } catch (err) {
+          addTerminalLine("Disconnect failed: " + err.message);
+        }
+      }
+
+      function applyCapturePayload(payload) {
+        if (!payload) return;
+        state.captureIndex = payload.capture_index || state.captureIndex;
+        state.pendingValidation = Boolean(payload.pending_validation);
+        state.waitingCorrection = Boolean(payload.waiting_correction);
+
+        if (payload.image_url) {
+          el.captureImage.src = payload.image_url;
+          el.captureImage.alt = payload.filename || "capture";
+        }
+        el.predictionText.textContent = payload.prediction_text || "No image captured yet";
+        if (payload.status) {
+          el.predictionText.textContent += " | Status: " + payload.status;
+        }
+        el.captureCounterText.textContent = "Capture #" + (payload.capture_index || 0);
+
+        el.saveYesBtn.disabled = !state.pendingValidation;
+        el.saveNoBtn.disabled = !state.pendingValidation;
+        el.correctionRow.classList.toggle("active", state.waitingCorrection);
+      }
+
+      function resetToSplash() {
+        state.model = "";
+        state.activeTab = "parameters";
+
+        el.modelRadios.forEach(function (radio) {
+          radio.checked = false;
+        });
+
+        el.saveYesBtn.disabled = true;
+        el.saveNoBtn.disabled = true;
+        el.correctionRow.classList.remove("active");
+        el.predictionText.textContent = "No image captured yet";
+        el.captureCounterText.textContent = "Capture #0";
+
+        setScreen("splash");
+        updateTabEnablement();
+      }
+
+      function buildLuxInputs(container, prefix) {
+        for (let i = 0; i < 9; i += 1) {
+          const wrap = document.createElement("div");
+          wrap.className = "input-cell";
+
+          const label = document.createElement("label");
+          label.setAttribute("for", prefix + i);
+          label.textContent = "Point " + (i + 1);
+
+          const input = document.createElement("input");
+          input.id = prefix + i;
+          input.type = "number";
+          input.min = "0";
+          input.step = "0.1";
+          input.value = "0";
+          input.placeholder = "lux";
+          input.addEventListener("input", updateLightingCharts);
+
+          wrap.append(label, input);
+          container.append(wrap);
+        }
+      }
+
+      function initCharts() {
+        const commonTicks = {
+          color: "#d7e7e4",
+          font: { family: "Montserrat", weight: "700", size: 11 }
+        };
+
+        charts.trainingBar = new Chart(document.getElementById("trainingBarChart"), {
+          type: "bar",
+          data: {
+            labels: ["Correct", "Incorrect", "Saved"],
+            datasets: [{
+              data: [0, 0, 0],
+              backgroundColor: ["#6cb28f", "#d06b59", "#d8a042"],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: commonTicks, grid: { color: "rgba(255,255,255,0.08)" } },
+              y: { beginAtZero: true, ticks: commonTicks, grid: { color: "rgba(255,255,255,0.08)" } }
+            }
+          }
+        });
+
+        charts.trainingDoughnut = new Chart(document.getElementById("trainingDoughnutChart"), {
+          type: "doughnut",
+          data: {
+            labels: ["Correct", "Incorrect"],
+            datasets: [{
+              data: [0, 0],
+              backgroundColor: ["#6cb28f", "#d06b59"],
+              borderColor: "rgba(255,255,255,0.15)",
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#e3efed",
+                  font: { family: "Montserrat", weight: "700" }
+                }
+              }
+            }
+          }
+        });
+
+        charts.lightingTopRadar = new Chart(document.getElementById("lightingTopRadarChart"), {
+          type: "radar",
+          data: {
+            labels: ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"],
+            datasets: [{
+              label: "Top Panel",
+              data: Array(9).fill(0),
+              borderColor: "#f0c162",
+              backgroundColor: "rgba(240, 193, 98, 0.28)",
+              pointBackgroundColor: "#f0c162",
+              pointRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                angleLines: { color: "rgba(255,255,255,0.12)" },
+                grid: { color: "rgba(255,255,255,0.12)" },
+                pointLabels: { color: "#edf4f3", font: { family: "Montserrat", weight: "700" } },
+                ticks: { backdropColor: "transparent", color: "#d2e7e4" }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#ecf4f3",
+                  font: { family: "Montserrat", weight: "700" }
+                }
+              }
+            }
+          }
+        });
+
+        charts.lightingBottomRadar = new Chart(document.getElementById("lightingBottomRadarChart"), {
+          type: "radar",
+          data: {
+            labels: ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"],
+            datasets: [{
+              label: "Bottom Panel",
+              data: Array(9).fill(0),
+              borderColor: "#8acde0",
+              backgroundColor: "rgba(138, 205, 224, 0.25)",
+              pointBackgroundColor: "#8acde0",
+              pointRadius: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: {
+                angleLines: { color: "rgba(255,255,255,0.12)" },
+                grid: { color: "rgba(255,255,255,0.12)" },
+                pointLabels: { color: "#edf4f3", font: { family: "Montserrat", weight: "700" } },
+                ticks: { backdropColor: "transparent", color: "#d2e7e4" }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#ecf4f3",
+                  font: { family: "Montserrat", weight: "700" }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function applyMetricsToCharts() {
+        charts.trainingBar.data.datasets[0].data = [
+          state.trainingStats.correct || 0,
+          state.trainingStats.incorrect || 0,
+          state.trainingStats.saved || 0
+        ];
+        charts.trainingBar.update();
+
+        charts.trainingDoughnut.data.datasets[0].data = [
+          state.trainingStats.correct || 0,
+          state.trainingStats.incorrect || 0
+        ];
+        charts.trainingDoughnut.update();
+      }
+
+      function connectSocket() {
+        if (typeof io !== "function") {
+          addTerminalLine("Socket.IO client unavailable.");
+          return;
+        }
+        state.socket = io();
+
+        state.socket.on("connect", function () {
+          addTerminalLine("Realtime terminal connected.");
+        });
+
+        state.socket.on("terminal_message", function (payload) {
+          addTerminalLine(payload.message);
+        });
+
+        state.socket.on("serial_status", function (payload) {
+          updateSerialUi(payload);
+        });
+
+        state.socket.on("camera_frame", function (payload) {
+          if (!payload || !payload.data_url) return;
+          el.monitorImage.src = payload.data_url;
+          el.monitorImage.style.display = "block";
+          el.monitorOverlay.style.display = "none";
+        });
+
+        state.socket.on("capture_result", function (payload) {
+          applyCapturePayload(payload);
+          if (payload.message) addTerminalLine(payload.message);
+        });
+
+        state.socket.on("metrics_update", function (payload) {
+          state.trainingStats = payload.training_stats || state.trainingStats;
+          state.confusion = payload.confusion_matrix || state.confusion;
+          state.decisions = payload.metrics && payload.metrics.decision_parameters
+            ? payload.metrics.decision_parameters
+            : state.decisions;
+          state.metrics = {
+            accuracy: payload.metrics && typeof payload.metrics.accuracy === "number"
+              ? payload.metrics.accuracy
+              : state.metrics.accuracy,
+            precision: payload.metrics && typeof payload.metrics.precision === "number"
+              ? payload.metrics.precision
+              : state.metrics.precision,
+            totalSamples: payload.metrics && typeof payload.metrics.total_samples === "number"
+              ? payload.metrics.total_samples
+              : state.metrics.totalSamples
+          };
+          state.examples = payload.examples || state.examples;
+          if (payload.validation_assets) {
+            state.validationAssets = {
+              confusionMatrixUrl: payload.validation_assets.confusion_matrix_url || state.validationAssets.confusionMatrixUrl,
+              decisionTreeUrl: payload.validation_assets.decision_tree_url || state.validationAssets.decisionTreeUrl
+            };
+          }
+          renderExamples();
+          renderValidationAssets();
+          renderDecisionParams();
+          renderConfusion();
+          computeKPIs();
+          applyMetricsToCharts();
+        });
+      }
+
+      function bindEvents() {
+        function startFromSplash() {
+          if (!state.splashReady) return;
+          setScreen("dashboard");
+        }
+
+        document.addEventListener("keydown", function (event) {
+          if (el.splashScreen.classList.contains("active")) {
+            startFromSplash();
+            return;
+          }
+
+          if (event.key === "Enter" && document.activeElement === el.terminalInput) {
+            sendBackendCommand(el.terminalInput.value);
+            el.terminalInput.value = "";
+          }
+        });
+
+        document.addEventListener("click", function () {
+          if (el.splashScreen.classList.contains("active")) {
+            startFromSplash();
+          }
+        });
+
+        el.backBtn.addEventListener("click", resetToSplash);
+
+        el.modelRadios.forEach(function (radio) {
+          radio.addEventListener("change", function () {
+            state.model = radio.value;
+            updateTabEnablement();
+            addTerminalLine("Model selected: " + state.model);
+            sendBackendCommand("model " + state.model);
+          });
+        });
+
+        el.tabButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activateTab(btn.dataset.tab);
+          });
+        });
+
+        el.serialToggleBtn.addEventListener("click", toggleSerialConnection);
+
+        el.captureBtn.addEventListener("click", function () {
+          sendBackendCommand("capture");
+        });
+        el.captureReferenceBtn.addEventListener("click", function () {
+          sendBackendCommand("capture reference");
+        });
+        el.saveYesBtn.addEventListener("click", function () {
+          sendBackendCommand("y");
+        });
+        el.saveNoBtn.addEventListener("click", function () {
+          sendBackendCommand("n");
+        });
+        el.saveCorrectionBtn.addEventListener("click", function () {
+          sendBackendCommand("label " + el.correctionSelect.value);
+          sendBackendCommand("save");
+        });
+
+        el.terminalSendBtn.addEventListener("click", function () {
+          sendBackendCommand(el.terminalInput.value);
+          el.terminalInput.value = "";
+          el.terminalInput.focus();
+        });
+
+        el.terminalInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            sendBackendCommand(el.terminalInput.value);
+            el.terminalInput.value = "";
+          }
+        });
+
+        el.updateLightingBtn.addEventListener("click", function () {
+          updateLightingCharts();
+          addLightingLine("Lighting charts updated at " + nowStamp() + ".");
+        });
+
+        el.resetLightingBtn.addEventListener("click", resetLighting);
+        el.exportLightingPngBtn.addEventListener("click", exportLightingChartsPng);
+        el.referenceMmInput.addEventListener("change", applyReferenceValue);
+      }
+
+      async function init() {
+        buildLuxInputs(el.topInputs, "topLux");
+        buildLuxInputs(el.bottomInputs, "bottomLux");
+        initCharts();
+        bindEvents();
+        connectSocket();
+
+        writeLuxToInputs();
+        el.referenceMmInput.value = String(state.referenceMm);
+        el.connReference.textContent = formatReferenceText(state.referenceMm);
+        updateLightingCharts();
+        await loadBackendData();
+
+        renderExamples();
+        renderValidationAssets();
+        renderDecisionParams();
+        renderConfusion();
+        computeKPIs();
+        applyMetricsToCharts();
+
+        addTerminalLine("Frontend ready. Waiting for backend events.");
+        addLightingLine("Lighting module ready.");
+        updateTabEnablement();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
