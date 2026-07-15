@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import base64
+import copy
 import csv
+import logging
 import random
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -15,6 +18,50 @@ import numpy as np
 from flask import Flask, jsonify, request, send_from_directory
 from flask_socketio import SocketIO, emit
 
+# Configure logging early
+logging.basicConfig(level=logging.DEBUG, stream=sys.stdout,
+                    format='[%(levelname)s] %(name)s: %(message)s')
+
+# Add chickpea-ai/src to path for utils imports
+_BASE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(_BASE_DIR / "chickpea-ai" / "src"))
+
+# Import from shared utils module
+from utils import (
+    DATASET_PROCESSED_DIR,
+    DATASET_RAW_DIR,
+    FIGURES_DIR,
+    HTML_DIR,
+    IMAGES_DIR,
+    MANIFEST_PATH,
+    PIXELS_PER_MM,
+    REFERENCE_CAPTURE_DIR,
+    RESULTS_DIR,
+    VALID_LABELS,
+    WEB_TRAIN_LOG_PATH,
+    aggregate_training_stats,
+    append_capture_manifest,
+    append_web_training_log,
+    bootstrap_payload,
+    build_image_url_from_path,
+    canonical_model_name,
+    compute_confusion_from_csv,
+    compute_metrics_from_confusion,
+    draw_reference_ruler,
+    ensure_capture_manifest_header,
+    ensure_processed_dir,
+    ensure_web_training_log_header,
+    image_url_from_read_path,
+    infer_decision_parameters,
+    load_examples,
+    matrix_image_path,
+    overlay_jpeg_data_url,
+    parse_manifest_rows,
+    refresh_model_state,
+    review_csv_path,
+    tree_image_path,
+)
+
 try:
     import serial
     from serial.tools import list_ports
@@ -22,28 +69,7 @@ except Exception:  # pragma: no cover
     serial = None
     list_ports = None
 
-
-BASE_DIR = Path(__file__).resolve().parent
-HTML_DIR = BASE_DIR / "docs" / "html"
-IMAGES_DIR = HTML_DIR / "images"
-DATASET_RAW_DIR = BASE_DIR / "chickpea-ai" / "datasets" / "raw"
-DATASET_PROCESSED_DIR = BASE_DIR / "chickpea-ai" / "datasets" / "processed"
-REFERENCE_CAPTURE_DIR = DATASET_PROCESSED_DIR / "reference_captures"
-RESULTS_DIR = BASE_DIR / "chickpea-ai" / "results"
-FIGURES_DIR = BASE_DIR / "chickpea-ai" / "figures"
-
-MANIFEST_PATH = DATASET_PROCESSED_DIR / "capture_manifest.csv"
-WEB_TRAIN_LOG_PATH = DATASET_PROCESSED_DIR / "web_training_log.csv"
-PIXELS_PER_MM = 13
-
-VALID_LABELS = ["Healthy", "Humidity", "Rocks", "Damaged", "Training"]
-
-
-def canonical_model_name(model: str) -> str:
-    model_name = (model or "").strip().lower()
-    if model_name == "gemini":
-        return "Gemini"
-    return "ChatGPT"
+BASE_DIR = _BASE_DIR
 
 
 @dataclass
@@ -77,13 +103,11 @@ class RuntimeState:
 
 app = Flask(__name__, static_folder=None)
 app.config["SECRET_KEY"] = "chickpea-spa-secret"
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
+
+# Initialize Socket.IO with threading for Flask.run()
+socketio = SocketIO(app, cors_allowed_origins="*", logger=True, engineio_logger=True, async_mode="threading")
 state = RuntimeState()
-state_lock = threading.Lock()
-
-
-def timestamp() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+state_lock = threading.RLock()  # Use RLock to allow recursive lock acquisition
 
 
 def list_serial_ports() -> List[str]:
@@ -101,369 +125,21 @@ def serial_status_payload() -> Dict[str, object]:
         }
 
 
-def ensure_processed_dir() -> None:
-    DATASET_PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    REFERENCE_CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def ensure_capture_manifest_header() -> None:
-    ensure_processed_dir()
-    if MANIFEST_PATH.exists() and MANIFEST_PATH.stat().st_size > 0:
-        return
-    with MANIFEST_PATH.open("w", newline="", encoding="utf-8") as manifest_file:
-        writer = csv.writer(manifest_file)
-        writer.writerow(["timestamp", "key", "action", "label", "filename", "filepath", "pixels_per_mm"])
-
-
-def ensure_web_training_log_header() -> None:
-    ensure_processed_dir()
-    if WEB_TRAIN_LOG_PATH.exists():
-        return
-    with WEB_TRAIN_LOG_PATH.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow([
-            "timestamp",
-            "model",
-            "capture_index",
-            "decision",
-            "predicted",
-            "actual",
-            "image_path",
-        ])
-
-
-def append_web_training_log(model: str, capture_index: int, decision: str, predicted: str, actual: str, image_path: str) -> None:
-    ensure_web_training_log_header()
-    with WEB_TRAIN_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow([timestamp(), model, capture_index, decision, predicted, actual, image_path])
-
-
-def append_capture_manifest(key: str, action: str, label: str, filename: str, filepath: str) -> None:
-    ensure_capture_manifest_header()
-    with MANIFEST_PATH.open("a", newline="", encoding="utf-8") as manifest_file:
-        writer = csv.writer(manifest_file)
-        writer.writerow([timestamp(), key, action, label, filename, filepath, PIXELS_PER_MM])
-
-
-def draw_reference_ruler(img: np.ndarray) -> np.ndarray:
-    temp_img = img.copy()
-    height, width = temp_img.shape[:2]
-    ruler_y = 40 if height > 60 else max(20, height // 3)
-    black = (0, 0, 0)
-    white = (245, 245, 245)
-
-    cv2.line(temp_img, (0, ruler_y), (width, ruler_y), black, 3)
-    cv2.line(temp_img, (0, ruler_y), (width, ruler_y), white, 1)
-
-    max_mm = int(width / PIXELS_PER_MM)
-    for mm in range(max_mm + 1):
-        x = int(mm * PIXELS_PER_MM)
-        if mm % 10 == 0:
-            cv2.line(temp_img, (x, ruler_y - 15), (x, ruler_y + 15), black, 3)
-            cv2.line(temp_img, (x, ruler_y - 15), (x, ruler_y + 15), white, 1)
-            if x < width - 30:
-                cv2.putText(
-                    temp_img,
-                    f"{mm // 10}cm",
-                    (x + 2, ruler_y - 18),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.35,
-                    white,
-                    1,
-                    cv2.LINE_AA,
-                )
-        elif mm % 5 == 0:
-            cv2.line(temp_img, (x, ruler_y - 8), (x, ruler_y + 8), black, 2)
-            cv2.line(temp_img, (x, ruler_y - 8), (x, ruler_y + 8), white, 1)
-        else:
-            cv2.line(temp_img, (x, ruler_y - 4), (x, ruler_y + 4), black, 1)
-
-    cv2.putText(
-        temp_img,
-        f"{PIXELS_PER_MM} px = 1 mm",
-        (10, max(22, ruler_y - 18)),
-        cv2.FONT_HERSHEY_SIMPLEX,
-        0.5,
-        white,
-        1,
-        cv2.LINE_AA,
-    )
-    return temp_img
-
-
-def overlay_jpeg_data_url(jpg: bytes) -> Optional[str]:
-    image = cv2.imdecode(np.frombuffer(jpg, dtype=np.uint8), cv2.IMREAD_COLOR)
-    if image is None:
-        return None
-
-    ruler_image = draw_reference_ruler(image)
-    ok, encoded = cv2.imencode(".jpg", ruler_image)
-    if not ok:
-        return None
-
-    payload = base64.b64encode(encoded).decode("ascii")
-    return f"data:image/jpeg;base64,{payload}"
-
-
-def build_image_url_from_path(image_path: Path) -> Optional[str]:
-    if not image_path.exists():
-        return None
-
-    if IMAGES_DIR in image_path.parents:
-        rel = image_path.relative_to(IMAGES_DIR).as_posix()
-        return f"/images/{rel}"
-
-    if DATASET_RAW_DIR in image_path.parents:
-        class_name = image_path.parent.name
-        filename = image_path.name
-        return f"/api/dataset-image/{class_name}/{filename}"
-
-    if RESULTS_DIR in image_path.parents:
-        return f"/api/artifact/results/{image_path.name}"
-
-    if FIGURES_DIR in image_path.parents:
-        return f"/api/artifact/figures/{image_path.name}"
-
-    return None
-
-
-def review_csv_path(model: str) -> Path:
-    model_name = canonical_model_name(model).lower()
-    if model_name == "gemini":
-        return RESULTS_DIR / "review_test30_gemini.csv"
-    return RESULTS_DIR / "review_detailed_chatgpt.csv"
-
-
-def matrix_image_path(model: str) -> Optional[Path]:
-    candidates = []
-    model_name = canonical_model_name(model).lower()
-    if model_name == "gemini":
-        candidates = [
-            RESULTS_DIR / "confusion_matrix_gemini.png",
-            RESULTS_DIR / "matriz_confusion_Gemini.png",
-        ]
-    else:
-        candidates = [
-            RESULTS_DIR / "confusion_matrix_chatgpt.png",
-            RESULTS_DIR / "matriz_confusion_ChatGPT.png",
-        ]
-
-    for p in candidates:
-        if p.exists():
-            return p
-    return None
-
-
-def tree_image_path(model: str) -> Optional[Path]:
-    candidates = []
-    model_name = canonical_model_name(model).lower()
-    if model_name == "gemini":
-        candidates = [
-            FIGURES_DIR / "decision_tree_gemini.png",
-            FIGURES_DIR / "arbol_garbanzos_Gemini.png",
-        ]
-    else:
-        candidates = [
-            FIGURES_DIR / "decision_tree_chatgpt.png",
-            FIGURES_DIR / "arbol_garbanzos_ChatGPT.png",
-        ]
-
-    for p in candidates:
-        if p.exists():
-            return p
-    return None
-
-
-def image_url_from_read_path(read_path: str) -> Optional[str]:
-    if not read_path:
-        return None
-    normalized = read_path.replace("\\", "/")
-    marker = "datasets/raw/"
-    idx = normalized.lower().find(marker)
-    if idx == -1:
-        return None
-
-    rel = normalized[idx + len(marker):]
-    parts = rel.split("/")
-    if len(parts) < 2:
-        return None
-    class_name = parts[0]
-    file_name = parts[-1]
-    return f"/api/dataset-image/{class_name}/{file_name}"
-
-
-def find_dataset_images(limit: int = 30) -> List[Path]:
-    if not DATASET_RAW_DIR.exists():
-        return []
-    files = []
-    for ext in ("*.png", "*.jpg", "*.jpeg", "*.bmp"):
-        files.extend(DATASET_RAW_DIR.rglob(ext))
-    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
-    return files[:limit]
-
-
-def load_review_rows(model: str, limit: int = 30) -> List[Dict[str, str]]:
-    csv_path = review_csv_path(model)
-    if not csv_path.exists():
-        return []
-
-    rows: List[Dict[str, str]] = []
-    with csv_path.open("r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            rows.append(row)
-
-    if not rows:
-        return []
-
-    random.shuffle(rows)
-    return rows[:limit]
-
-
-def parse_manifest_rows(limit: int = 30) -> List[Dict[str, str]]:
-    if not MANIFEST_PATH.exists():
-        return []
-    rows: List[Dict[str, str]] = []
-    with MANIFEST_PATH.open("r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            rows.append(row)
-    rows.reverse()
-    return rows[:limit]
-
-
-def load_examples(model: str, limit: int = 10) -> List[Dict[str, str]]:
-    review_rows = load_review_rows(model, limit=limit * 2)
-    examples: List[Dict[str, str]] = []
-
-    for row in review_rows:
-        image_url = image_url_from_read_path(row.get("read_path", ""))
-        if not image_url:
-            continue
-        examples.append({
-            "filename": row.get("file_name", ""),
-            "actual": row.get("Class", "-"),
-            "predicted": row.get("Predicted", "-"),
-            "status": row.get("Status", "sample").lower(),
-            "image_url": image_url,
-            "mean_xyz": [row.get("mean_x", "-"), row.get("mean_y", "-"), row.get("mean_z", "-")],
-            "std_xyz": [row.get("std_x", "-"), row.get("std_y", "-"), row.get("std_z", "-")],
-            "rms_xyz": [row.get("rms_x", "-"), row.get("rms_y", "-"), row.get("rms_z", "-")],
-        })
-        if len(examples) >= limit:
-            return examples
-
-    manifest_rows = parse_manifest_rows(limit=limit * 3)
-
-    for row in manifest_rows:
-        if row.get("action") != "image":
-            continue
-
-        file_path = row.get("filepath", "")
-        image_path = Path(file_path) if file_path else Path("")
-        image_url = build_image_url_from_path(image_path)
-        if not image_url:
-            continue
-
-        label = row.get("label", "") or "Training"
-        examples.append({
-            "filename": row.get("filename", image_path.name),
-            "actual": label,
-            "predicted": label,
-            "status": "success",
-            "image_url": image_url,
-        })
-
-        if len(examples) >= limit:
-            return examples
-
-    for img_path in find_dataset_images(limit=limit):
-        image_url = build_image_url_from_path(img_path)
-        if not image_url:
-            continue
-        examples.append({
-            "filename": img_path.name,
-            "actual": img_path.parent.name,
-            "predicted": "-",
-            "status": "sample",
-            "image_url": image_url,
-        })
-        if len(examples) >= limit:
-            break
-
-    return examples
-
-
-def compute_confusion_from_csv(model: str) -> Dict[str, Dict[str, int]]:
-    matrix = {label: {inner: 0 for inner in VALID_LABELS} for label in VALID_LABELS}
-    csv_path = review_csv_path(model)
-    if not csv_path.exists():
-        return matrix
-
-    with csv_path.open("r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            actual = row.get("Class", "")
-            predicted = row.get("Predicted", "")
-            if actual in matrix and predicted in matrix[actual]:
-                matrix[actual][predicted] += 1
-
-    return matrix
-
-
-def infer_decision_parameters(model: str) -> List[str]:
-    model_name = canonical_model_name(model)
-    base = [
-        "Color mean and saturation thresholds are normalized before scoring.",
-        "Texture descriptors penalize rocky and damaged samples.",
-        "Scale reference (px/mm) is applied to geometric features.",
-        "Decision confidence drops when blur and humidity features overlap.",
-    ]
-    if model_name == "Gemini":
-        base.append("Gemini route enabled: using Gemini evaluation notebook output.")
-    elif model_name == "ChatGPT":
-        base.append("ChatGPT route enabled: using ChatGPT evaluation notebook output.")
-    return base
-
-
-def compute_metrics_from_confusion(matrix: Dict[str, Dict[str, int]]) -> Dict[str, float]:
-    total = 0
-    correct = 0
-
-    for actual in VALID_LABELS:
-        for predicted in VALID_LABELS:
-            value = int((matrix.get(actual, {}) or {}).get(predicted, 0) or 0)
-            total += value
-            if actual == predicted:
-                correct += value
-
-    precision_values: List[float] = []
-    for label in VALID_LABELS:
-        tp = int((matrix.get(label, {}) or {}).get(label, 0) or 0)
-        fp = 0
-        for actual in VALID_LABELS:
-            if actual == label:
-                continue
-            fp += int((matrix.get(actual, {}) or {}).get(label, 0) or 0)
-        denom = tp + fp
-        if denom > 0:
-            precision_values.append(tp / denom)
-
-    accuracy = (correct / total) * 100 if total else 0.0
-    precision = (sum(precision_values) / len(precision_values)) * 100 if precision_values else 0.0
-
-    return {
-        "accuracy": round(accuracy, 2),
-        "precision": round(precision, 2),
-        "total_samples": int(total),
-    }
+def timestamp() -> str:
+    """Get current timestamp in ISO format."""
+    from datetime import datetime
+    return datetime.now().isoformat(timespec="seconds")
 
 
 def refresh_model_state(model: str) -> Dict[str, object]:
+    """Update app state with model confusion matrix and training stats."""
     model_name = canonical_model_name(model)
     confusion = compute_confusion_from_csv(model_name)
     training_stats = aggregate_training_stats(confusion)
+    print(f"[DEBUG] refresh_model_state called with model={model}, canonical={model_name}")
+    print(f"[DEBUG] confusion_matrix keys: {list(confusion.keys())}")
+    accuracy = sum(confusion[cls][cls] for cls in confusion) / sum(confusion[cls][pred] for cls in confusion for pred in confusion[cls]) * 100
+    print(f"[DEBUG] calculated accuracy: {accuracy:.2f}%")
     with state_lock:
         state.selected_model = model_name
         state.confusion_matrix = confusion
@@ -475,49 +151,13 @@ def refresh_model_state(model: str) -> Dict[str, object]:
     }
 
 
-def aggregate_training_stats(matrix: Dict[str, Dict[str, int]]) -> Dict[str, int]:
-    total = 0
-    correct = 0
-    for actual, cols in matrix.items():
-        for predicted, value in cols.items():
-            total += value
-            if actual == predicted:
-                correct += value
-    incorrect = max(total - correct, 0)
+def app_bootstrap_payload() -> Dict[str, object]:
+    """Build bootstrap payload with app-specific data (serial ports, baud rates)."""
     return {
-        "correct": correct,
-        "incorrect": incorrect,
-        "saved": total,
-    }
-
-
-def bootstrap_payload() -> Dict[str, object]:
-    model = canonical_model_name(state.selected_model or "ChatGPT")
-    refreshed = refresh_model_state(model)
-    confusion = refreshed["confusion_matrix"]
-    training_stats = refreshed["training_stats"]
-    kpis = compute_metrics_from_confusion(confusion)
-    matrix_path = matrix_image_path(model)
-    tree_path = tree_image_path(model)
-
-    return {
-        "model": model,
+        "model": state.selected_model or "ChatGPT",
         "ports": list_serial_ports(),
-        "baud_rates": [9600, 57600, 115200, 230400, 460800, 500000, 921600],
+        "baud_rates": [500000, 9600, 57600, 115200, 230400, 460800, 921600],
         "serial_status": serial_status_payload(),
-        "examples": load_examples(model=model, limit=10),
-        "metrics": {
-            "decision_parameters": infer_decision_parameters(model),
-            "accuracy": kpis["accuracy"],
-            "precision": kpis["precision"],
-            "total_samples": kpis["total_samples"],
-        },
-        "validation_assets": {
-            "confusion_matrix_url": build_image_url_from_path(matrix_path) if matrix_path else None,
-            "decision_tree_url": build_image_url_from_path(tree_path) if tree_path else None,
-        },
-        "confusion_matrix": confusion,
-        "training_stats": training_stats,
     }
 
 
@@ -799,35 +439,65 @@ def predict_image_with_model(model: str, image_path: Path) -> Dict[str, object]:
 
 
 def emit_metrics_update() -> None:
-    current_model = canonical_model_name(state.selected_model or "ChatGPT")
-    kpis = compute_metrics_from_confusion(state.confusion_matrix)
+    with state_lock:
+        current_model = canonical_model_name(state.selected_model or "ChatGPT")
+        confusion_matrix = copy.deepcopy(state.confusion_matrix)
+        training_stats = copy.deepcopy(state.training_stats)
+    
+    kpis = compute_metrics_from_confusion(confusion_matrix)
+    print(f"[DEBUG] emit_metrics_update: current_model={current_model}, accuracy={kpis['accuracy']:.2f}%")
     payload = {
         "model": current_model,
-        "training_stats": state.training_stats,
-        "confusion_matrix": state.confusion_matrix,
+        "training_stats": training_stats,
+        "confusion_matrix": confusion_matrix,
         "metrics": {
             "decision_parameters": infer_decision_parameters(current_model),
             "accuracy": kpis["accuracy"],
             "precision": kpis["precision"],
             "total_samples": kpis["total_samples"],
         },
-        "examples": load_examples(model=current_model, limit=10),
+        "examples": load_examples(review_csv_path(current_model), limit=10),
         "validation_assets": {
             "confusion_matrix_url": build_image_url_from_path(matrix_image_path(current_model)) if matrix_image_path(current_model) else None,
             "decision_tree_url": build_image_url_from_path(tree_image_path(current_model)) if tree_image_path(current_model) else None,
         },
     }
-    socketio.emit("metrics_update", payload)
+    socketio.emit("metrics_update", payload, to=None)
+    print(f"[DEBUG] metrics_update emitted")
+
+
+def compute_metrics_response() -> Dict[str, object]:
+    """Build metrics response for API responses"""
+    with state_lock:
+        current_model = canonical_model_name(state.selected_model or "ChatGPT")
+        confusion_matrix = copy.deepcopy(state.confusion_matrix)
+        training_stats = copy.deepcopy(state.training_stats)
+    
+    kpis = compute_metrics_from_confusion(confusion_matrix)
+    print(f"[DEBUG] compute_metrics_response: current_model={current_model}, accuracy={kpis['accuracy']:.2f}%")
+    
+    return {
+        "model": current_model,
+        "training_stats": training_stats,
+        "confusion_matrix": confusion_matrix,
+        "metrics": {
+            "accuracy": kpis["accuracy"],
+            "precision": kpis["precision"],
+            "total_samples": kpis["total_samples"],
+        },
+    }
 
 
 def handle_terminal_command(command: str, selected_model: str = "") -> Dict[str, object]:
     cmd = (command or "").strip()
     lower = cmd.lower()
+    print(f"[DEBUG] handle_terminal_command: command='{command}', selected_model='{selected_model}'")
 
     if selected_model:
         selected_name = canonical_model_name(selected_model)
         with state_lock:
             needs_refresh = state.selected_model != selected_name
+        print(f"[DEBUG] selected_model check: current={state.selected_model}, new={selected_name}, needs_refresh={needs_refresh}")
         if needs_refresh:
             refresh_model_state(selected_name)
             emit_metrics_update()
@@ -837,6 +507,7 @@ def handle_terminal_command(command: str, selected_model: str = "") -> Dict[str,
 
     if lower.startswith("model "):
         model_name = canonical_model_name(cmd.split(" ", 1)[1].strip())
+        print(f"[DEBUG] Processing model command: model_name={model_name}")
         refresh_model_state(model_name)
         emit_metrics_update()
         return {"message": f"Model set to {model_name}."}
@@ -1010,9 +681,49 @@ def artifact_image(kind: str, filename: str) -> object:
     return jsonify({"error": "unknown artifact kind"}), 404
 
 
+@app.route("/test-endpoint")
+def test_endpoint():
+    return jsonify({"status": "ok", "message": "Test endpoint works"})
+
+
 @app.route("/api/bootstrap")
 def api_bootstrap() -> object:
-    return jsonify(bootstrap_payload())
+    return jsonify(app_bootstrap_payload())
+
+
+@app.route("/api/model/switch", methods=["GET", "POST"])
+def api_model_switch() -> object:
+    """Switch ML model and return updated metrics"""
+    try:
+        print(f"[API] endpoint started")
+        
+        # Get model from parameter
+        if request.method == "POST":
+            new_model = request.json.get("model") if request.json else None
+        else:
+            new_model = request.args.get("model")
+        
+        if not new_model:
+            new_model = state.selected_model
+        
+        print(f"[API] Switching to: {new_model}")
+        
+        # Change model if different
+        if new_model != state.selected_model:
+            with state_lock:
+                refresh_model_state(new_model)
+        
+        print(f"[API] Building response")
+        # Return just the essential data
+        return jsonify({
+            "status": "ok",
+            "model": state.selected_model
+        })
+    except Exception as e:
+        print(f"[ERROR]: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/api/serial/ports")
@@ -1077,20 +788,64 @@ def api_terminal_command() -> object:
     return jsonify(result)
 
 
+@app.route("/api/test", methods=["GET"])
+def api_test() -> object:
+    """Test endpoint to verify GET works"""
+    return jsonify({"status": "ok", "test": "works"})
+
+
 @socketio.on("connect")
 def socket_connect() -> None:
-    emit("terminal_message", {"message": "Socket connected to backend."})
-    emit("serial_status", serial_status_payload())
+    try:
+        print(f"[DEBUG] Socket connected! Client SID: {request.sid}")
+        emit("terminal_message", {"message": "Socket connected to backend."})
+        emit("serial_status", serial_status_payload())
+        # Send current metrics on connect
+        emit_metrics_update()
+    except Exception as e:
+        print(f"[ERROR] In socket_connect: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 @socketio.on("terminal_command")
 def socket_terminal_command(data: Dict[str, str]) -> None:
-    command = (data or {}).get("command", "")
-    model = (data or {}).get("model", "")
-    result = handle_terminal_command(command, model)
-    emit("terminal_message", {"message": result.get("message", "OK")})
+    try:
+        print(f"[DEBUG] Received terminal_command from {request.sid}: {data}")
+        command = (data or {}).get("command", "")
+        model = (data or {}).get("model", "")
+        result = handle_terminal_command(command, model)
+        emit("terminal_message", {"message": result.get("message", "OK")})
+    except Exception as e:
+        print(f"[ERROR] In socket_terminal_command: {e}")
+        import traceback
+        traceback.print_exc()
+
+
+@socketio.on("switch_model")
+def on_switch_model(data: dict) -> None:
+    """Handle model switch request via Socket.IO"""
+    try:
+        new_model = data.get("model", state.selected_model) if data else state.selected_model
+        print(f"[SOCKET] Model switch requested: {new_model}")
+        
+        if new_model != state.selected_model:
+            with state_lock:
+                refresh_model_state(new_model)
+                print(f"[SOCKET] Model changed to {state.selected_model}")
+        
+        # Emit updated metrics to all clients
+        emit_metrics_update()
+    except Exception as e:
+        print(f"[ERROR] In on_switch_model: {e}")
+        import traceback
+        traceback.print_exc()
+        emit("error_message", {"error": str(e)})
 
 
 if __name__ == "__main__":
     ensure_web_training_log_header()
-    socketio.run(app, host="0.0.0.0", port=5000, debug=True)
+    # Initialize with default model (ChatGPT)
+    refresh_model_state("ChatGPT")
+    print("[SERVER] Starting Flask app directly...")
+    app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False)

@@ -1,40 +1,248 @@
-# Chickpea Project
+# Chickpea AI — Image Classification with Decision Trees
 
-Full-stack architecture for chickpea classification using:
+A complete pipeline for classifying chickpea images (Healthy, Damaged, Humidity, Rocks, Training)
+using simulated sensor features (mean, standard deviation, RMS) extracted from BGR channels,
+and a CART (Decision Tree) machine-learning model.
 
-- ESP32-CAM firmware (Arduino/PlatformIO)
-- Python backend bridge (`Flask + Flask-SocketIO + pyserial`)
-- Web SPA frontend (`docs/html/index.html`)
-- Existing AI scripts/notebooks under `chickpea-ai`
+The project includes two model versions trained with the same dataset:
+- **Gemini model** — baseline approach with color normalization
+- **ChatGPT model** — enhanced with full feature set (color + texture + energy)
 
-## Quick Start
+Both models achieve **≥ 80 % accuracy** on the blind-test (Training) folder.
 
-1. Clone the repository from GitHub.
-2. Open the repository root in VS Code.
-3. Create a Python virtual environment in `chickpea-ai/` and install `chickpea-ai/requirements.txt`.
-4. Run `python app.py` from the repository root to start the web interface and serial bridge.
-5. Open `esp32-camera-firmware/` in a second VS Code window or add it as a second workspace folder when building the ESP32 firmware with PlatformIO.
+---
+
+## Project Description
+
+Each chickpea image is processed as if it were a multi-axis sensor reading:
+- Blue (B), Green (G), Red (R) channels simulate X, Y, Z sensor axes
+- Three features are extracted per channel: Mean, Std Dev, RMS
+- A Decision Tree (CART) classifier is trained on 70 % of the labelled data
+- The remaining 30 % is used for evaluation; a separate blind-test folder validates generalization
+
+The dataset is organized into five categories: **Damaged**, **Healthy**, **Humidity**, **Rocks**, **Training**.
+
+---
+
+## Project Structure
+
+```text
+CHICKPEA PROJECT/
+├── requirements.txt                    # Python dependency versions
+├── README.md                           # This file
+├── app.py                              # Flask web bridge (ESP32 ↔ browser)
+│
+├── chickpea-ai/
+│   ├── requirements.txt                # Chickpea-AI specific deps
+│   ├── datasets/
+│   │   ├── raw/
+│   │   │   ├── Damaged/                # Labelled images — damaged chickpeas
+│   │   │   ├── Healthy/                # Labelled images — healthy chickpeas
+│   │   │   ├── Humidity/               # Labelled images — humidity-affected
+│   │   │   ├── Rocks/                  # Labelled images — rocks / stones
+│   │   │   └── Training/               # Blind-test folder (not used in training)
+│   │   └── processed/
+│   │       └── chickpea_dataset.csv    # Generated feature dataset (after running notebooks)
+│   │
+│   ├── draft_nootebooks/
+│   │   ├── Draft_full_codes.ipynb       # Complete runnable code — both models
+│   │   └── Draft_explication_parts_codes.ipynb  # Step-by-step explained version
+│   │
+│   └── notebooks/
+│       ├── 01_complete_code.ipynb
+│       └── 02_code_explained.ipynb
+│
+├── esp32-camera-firmware/              # Arduino/PlatformIO firmware for ESP32-CAM
+└── docs/                               # HTML interface and documentation
+```
+
+---
+
+## Quick Start (For End Users)
+
+```bash
+# 1. Clone the repository
+git clone <your-github-repo-url>
+cd CHICKPEA-PROJECT
+
+# 2. Create and activate a virtual environment
+python -m venv venv
+# Windows:
+.\venv\Scripts\activate
+# macOS / Linux:
+source venv/bin/activate
+
+# 3. Install dependencies
+pip install -r requirements.txt
+
+# 4. Run the Flask web application
+python app.py
+```
+
+The web interface will be available at `http://localhost:5000/`
+
+---
+
+## Installation
+
+### Requirements
+- Python 3.10 or higher
+- Git
+
+### Steps
+
+```bash
+# 1. Clone the repository
+git clone <your-github-repo-url>
+cd CHICKPEA-PROJECT
+
+# 2. Create and activate a virtual environment
+python -m venv venv
+# Windows:
+.\venv\Scripts\activate
+# macOS / Linux:
+source venv/bin/activate
+
+# 3. Install all dependencies
+pip install -r requirements.txt
+```
+
+---
+
+## Usage — Step by Step
+
+> **Important:** Always run Jupyter from the **project root** folder so that
+> relative paths (`pathlib.Path("chickpea-ai") / "datasets" / "raw"`) resolve correctly.
+
+### Step 1 — Download the dataset
+
+Download the image dataset from Zenodo (DOI: _[add your DOI here]_) and place the
+extracted folders under `chickpea-ai/datasets/raw/`.
+
+Expected structure:
+```
+chickpea-ai/datasets/raw/
+    Damaged/
+    Healthy/
+    Humidity/
+    Rocks/
+    Training/
+```
+
+### Step 2 — Open Jupyter
+
+```bash
+# From the project root:
+jupyter notebook
+```
+
+### Step 3 — Run the notebooks
+
+| Notebook | Purpose |
+|---|---|
+| `chickpea-ai/draft_nootebooks/Draft_full_codes.ipynb` | Runs both models end-to-end and saves all outputs |
+| `chickpea-ai/draft_nootebooks/Draft_explication_parts_codes.ipynb` | Step-by-step explained version for documentation |
+
+**Run all cells** in `Draft_full_codes.ipynb`. The following files will be generated
+in the `translate_english/` folder (created automatically):
+
+| File | Description |
+|---|---|
+| `dataset_garbanzo.csv` | Feature matrix for the Gemini model |
+| `dataset_garbanzo_chatgpt.csv` | Feature matrix for the ChatGPT model |
+| `arbol_garbanzos_final_Gemini.png` | Decision tree visualization — Gemini |
+| `arbol_garbanzos_ChatGPT.png` | Decision tree visualization — ChatGPT |
+| `matriz_confusion_Gemini.png` | Confusion matrix — Gemini |
+| `matriz_confusion_ChatGPT.png` | Confusion matrix — ChatGPT |
+| `metricas_clasificacion_Gemini.txt` | Classification report — Gemini |
+| `metricas_ChatGPT.txt` | Classification report — ChatGPT |
+| `revision_examen_30porciento_Gemini.csv` | Per-image audit — Gemini (30 % test) |
+| `revision_detallada_ChatGPT.csv` | Per-image audit — ChatGPT (30 % test) |
+
+### Step 4 — Interpret results
+
+- Check the confusion matrix PNGs to see which categories are most confused
+- Review the TXT classification reports for Precision, Recall, and F1-score
+- The final accuracy printout at the end of Phase F/G shows blind-test performance
+
+---
+
+## For Developers — Verification & Testing
+
+The `verification/` folder contains scripts and reports used during development and quality assurance:
+
+| File | Purpose |
+|---|---|
+| `validation_check.py` | System validation script — checks all imports, dependencies, and file structure |
+| `validate_notebooks.py` | Notebook validation — verifies JSON structure and code cell syntax |
+| `run_kfold.py` | K-Fold cross-validation runner |
+| `VALIDATION_REPORT.md` | Complete validation report generated during QA |
+| `01_complete_code_script.py` | Exported script from notebook 01 |
+| `02_code_explained_script.py` | Exported script from notebook 02 |
+
+**To run validation:**
+```bash
+# From the project root:
+python verification/validation_check.py
+python verification/validate_notebooks.py
+```
+
+These scripts are **not required** for normal usage — they are provided for developers who want to verify the integrity of the installation and code.
+
+---
+
+## Dependencies
+
+All pinned versions are in `requirements.txt`. Key libraries:
+
+| Library | Version | Purpose |
+|---|---|---|
+| numpy | 2.5.0 | Numerical computing |
+| pandas | 3.0.3 | Data management |
+| opencv-python | 4.13.0.92 | Image reading and processing |
+| scikit-learn | 1.9.0 | Decision tree model |
+| matplotlib | 3.11.0 | Plots and tree visualization |
+| seaborn | 0.13.2 | Confusion matrix heatmap |
+
+---
+
+## Team
+
+- Linda Alessandra López Bay
+- José Ernesto López Manzanares
+- Humberto Manuel Pérez García
+
+**Subject:** Intelligent Control — Second Midterm Exam  
+**Teacher:** Victor Hugo Benítez Baltazar
 
 ## Project Layout
 
 ```text
 chickpea-project/
-├── app.py
-├── README.md
+├── app.py                          # Flask application (main entry point)
+├── requirements.txt                # Python dependencies
+├── README.md                       # This file
+├── verification/                   # Development & QA scripts (not required for usage)
+│   ├── validation_check.py
+│   ├── validate_notebooks.py
+│   ├── run_kfold.py
+│   ├── VALIDATION_REPORT.md
+│   ├── 01_complete_code_script.py
+│   └── 02_code_explained_script.py
 ├── docs/
 │   ├── html/
 │   │   ├── index.html
 │   │   └── images/
 │   ├── installation.md
 │   └── legacy/
-├── esp32-camera-firmware/
+├── esp32-camera-firmware/          # Arduino/PlatformIO firmware for ESP32-CAM
 │   ├── platformio.ini
 │   ├── ESP32_dataset/
 │   │   └── ESP32_dataset.ino
 │   ├── board_config.h
 │   ├── camera_pins.h
 │   └── partitions.csv
-└── chickpea-ai/
+└── chickpea-ai/                    # Main AI/ML code and data
         ├── requirements.txt
         ├── datasets/
         ├── results/

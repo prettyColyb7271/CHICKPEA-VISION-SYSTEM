@@ -1,0 +1,3 @@
+"""
+Chickpea AI source package.
+"""

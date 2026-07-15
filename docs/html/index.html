@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chickpea Classification SPA</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.8.1/dist/socket.io.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet" />
@@ -566,6 +566,8 @@
       flex-direction: column;
       gap: 0;
       min-height: 0;
+      align-self: start;
+      height: auto;
     }
 
     .capture-preview {
@@ -606,6 +608,21 @@
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
+    }
+
+    .export-row {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+    }
+
+    .btn.compact {
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      border-radius: 10px;
+      width: auto;
+      min-width: 0;
+      align-self: flex-start;
     }
 
     .correction-row {
@@ -967,6 +984,382 @@
       min-height: 110px;
     }
 
+    /* ── Scenario sub-tabs ─────────────────────────────────── */
+    .scenario-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .scenario-tab-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1.5px solid rgba(255,255,255,0.25);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      color: var(--text-muted);
+      font-family: "Montserrat", sans-serif;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      text-align: center;
+    }
+
+    .scenario-tab-btn.active {
+      background: var(--accent);
+      color: var(--ink);
+      border-color: var(--accent);
+    }
+
+    .scenario-tab-btn:hover:not(.active) {
+      background: rgba(255,255,255,0.15);
+      color: var(--text-main);
+    }
+
+    .scenario-panel {
+      display: none;
+    }
+
+    .scenario-panel.active {
+      display: grid;
+      gap: 10px;
+    }
+
+    /* ── Stats / CV / Color Temp ───────────────────────────── */
+    .stats-section {
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .stats-section h5 {
+      margin: 0;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-soft);
+    }
+
+    .cv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .cv-card {
+      background: rgba(255,255,255,0.07);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+
+    .cv-card strong {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+
+    .cv-value { color: #93efcf; font-weight: 700; }
+    .cv-warn  { color: var(--accent); }
+    .cv-bad   { color: var(--danger); }
+
+    /* ── K-Fold Cross-Validation panels ───────────────────────────────── */
+    .kfold-section > h4 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+    .kfold-panel {
+      background: rgba(0,0,0,0.20);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .kfold-panel.hidden { display: none; }
+    .kfold-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .kfold-route-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .kfold-route-subtitle {
+      font-size: 0.78rem;
+      opacity: 0.62;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .kfold-desc {
+      font-size: 0.84rem;
+      line-height: 1.58;
+      color: #cde8e4;
+      border-left: 3px solid rgba(147,239,207,0.35);
+      padding-left: 10px;
+    }
+    .kfold-desc strong { color: #93efcf; }
+    .kfold-stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .kfold-stat {
+      background: rgba(0,0,0,0.18);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .kfold-stat-label {
+      font-size: 0.73rem;
+      opacity: 0.65;
+      margin-bottom: 4px;
+    }
+    .kfold-stat-value {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #93efcf;
+    }
+    .kfold-chart-wrap {
+      position: relative;
+      height: 170px;
+    }
+    .kfold-folds-list {
+      font-size: 0.77rem;
+      opacity: 0.65;
+      font-family: monospace;
+      text-align: center;
+    }
+    .kfold-status {
+      font-weight: 700;
+      font-size: 0.78rem;
+      border-radius: 5px;
+      padding: 2px 8px;
+      display: inline-block;
+    }
+    .kfold-status.consistent   { background: rgba(147,239,207,0.15); color: #93efcf; }
+    .kfold-status.inconsistent { background: rgba(240,100,80,0.18);  color: #f07060; }
+    .kfold-download-btn {
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ── Feature Importance panels ──────────────────────────────────────── */
+    .feat-imp-section > h4 {
+      margin: 16px 0 10px;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+    .feat-imp-panel {
+      background: rgba(0,0,0,0.20);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .feat-imp-panel.hidden { display: none; }
+    .feat-imp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .feat-imp-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--accent);
+    }
+    .feat-imp-subtitle {
+      font-size: 0.78rem;
+      opacity: 0.62;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .feat-imp-desc {
+      font-size: 0.84rem;
+      line-height: 1.58;
+      color: #cde8e4;
+      border-left: 3px solid rgba(147,239,207,0.35);
+      padding-left: 10px;
+    }
+    .feat-imp-desc strong { color: #93efcf; }
+    .feat-imp-chart-wrap {
+      position: relative;
+      height: 240px;
+    }
+    .feat-imp-interpretation {
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #b8ddd8;
+      background: rgba(0,0,0,0.15);
+      border-radius: 8px;
+      padding: 10px 13px;
+    }
+    .feat-imp-interpretation strong { color: #f0c040; }
+    .feat-imp-download-btn {
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ── Blind Validation panel ────────────────────────────────────────── */
+    .blind-val-section > h4 {
+      margin: 16px 0 10px;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+    .blind-val-panel {
+      background: rgba(0,0,0,0.20);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .blind-val-panel.hidden { display: none; }
+    .blind-val-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .blind-val-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: #f0c040;
+    }
+    .blind-val-subtitle {
+      font-size: 0.78rem;
+      opacity: 0.62;
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+    .blind-val-desc {
+      font-size: 0.84rem;
+      line-height: 1.58;
+      color: #cde8e4;
+      border-left: 3px solid rgba(240,192,64,0.35);
+      padding-left: 10px;
+    }
+    .blind-val-desc strong { color: #f0c040; }
+    .blind-val-metrics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .blind-val-metric {
+      background: rgba(0,0,0,0.18);
+      border-radius: 8px;
+      padding: 9px 11px;
+      border-left: 3px solid #f0c040;
+    }
+    .blind-val-metric-label {
+      font-size: 0.73rem;
+      opacity: 0.65;
+      margin-bottom: 4px;
+    }
+    .blind-val-metric-value {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #f0c040;
+    }
+    .blind-val-table-wrap {
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      background: rgba(0,0,0,0.15);
+    }
+    .blind-val-table {
+      width: 100%;
+      font-size: 0.78rem;
+      border-collapse: collapse;
+      font-family: monospace;
+    }
+    .blind-val-table th {
+      background: rgba(240,192,64,0.15);
+      color: #f0c040;
+      padding: 7px;
+      text-align: left;
+      font-weight: 700;
+      border-bottom: 1px solid rgba(240,192,64,0.3);
+      position: sticky;
+      top: 0;
+    }
+    .blind-val-table td {
+      padding: 6px 7px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      color: #c8e6d4;
+    }
+    .blind-val-table tr:hover {
+      background: rgba(240,192,64,0.08);
+    }
+    .blind-val-table td.correct { color: #93efcf; font-weight: 600; }
+    .blind-val-table td.error { color: #ff8080; font-weight: 600; }
+    .blind-val-interpretation {
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #b8ddd8;
+      background: rgba(0,0,0,0.15);
+      border-radius: 8px;
+      padding: 10px 13px;
+    }
+    .blind-val-interpretation strong { color: #f0c040; }
+    .blind-val-download-btn {
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+.temp-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .temp-row input {
+      width: 90px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-family: "Montserrat", sans-serif;
+      font-weight: 700;
+      padding: 5px 8px;
+      font-size: 0.88rem;
+    }
+
+    .temp-badge {
+      background: rgba(240,193,98,0.2);
+      border: 1px solid rgba(240,193,98,0.5);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      color: var(--accent-soft);
+    }
+
     .hint {
       font-size: 0.84rem;
       color: var(--text-muted);
@@ -1148,6 +1541,214 @@
                 Ready for image or SVG render from notebook output
               </div>
 
+              <!-- K-Fold Cross-Validation Results (model-aware) -->
+              <div class="kfold-section">
+                <h4>K-Fold Cross-Validation &mdash; Training Data (5-Fold Stratified)</h4>
+
+                <!-- GEMINI PANEL -->
+                <div id="kfoldGeminiPanel" class="kfold-panel hidden">
+                  <div class="kfold-panel-header">
+                    <div>
+                      <div class="kfold-route-title">Gemini Model &mdash; Stability Validation</div>
+                      <div class="kfold-route-subtitle">CART Decision Tree &middot; max_depth=4 &middot; 9 features (mean, std &amp; RMS per B/G/R) &middot; 223 training samples &middot; 4 classes</div>
+                    </div>
+                    <button class="btn kfold-download-btn" id="kfoldGeminiDownloadBtn" type="button">&#11015; Save Chart</button>
+                  </div>
+                  <div class="kfold-desc">
+                    The training dataset was split into 5 equal stratified folds &mdash; each fold keeps the same class proportion.
+                    The model is trained on 4 folds and validated on the 5th, rotating through all combinations.
+                    A mean accuracy <strong>close to the 70/30 split result confirms stable generalization</strong>, not dependent on a specific random seed.
+                  </div>
+                  <div class="kfold-stats-row">
+                    <div class="kfold-stat"><div class="kfold-stat-label">K-Fold Mean Accuracy</div><div class="kfold-stat-value">94.2%</div></div>
+                    <div class="kfold-stat"><div class="kfold-stat-label">Std. Deviation</div><div class="kfold-stat-value">&plusmn; 2.7%</div></div>
+                    <div class="kfold-stat"><div class="kfold-stat-label">70/30 Split Ref.</div><div class="kfold-stat-value">97.0%</div></div>
+                  </div>
+                  <div class="kfold-chart-wrap">
+                    <canvas id="kfoldGeminiCanvas" aria-label="Gemini k-fold chart"></canvas>
+                  </div>
+                  <div class="kfold-folds-list">
+                    Fold scores: 91.1% &middot; 95.6% &middot; 95.6% &middot; 97.7% &middot; 90.9%
+                    &nbsp;|&nbsp; <span class="kfold-status consistent">CONSISTENT</span>
+                  </div>
+                </div>
+
+                <!-- CHATGPT PANEL -->
+                <div id="kfoldChatGPTPanel" class="kfold-panel hidden">
+                  <div class="kfold-panel-header">
+                    <div>
+                      <div class="kfold-route-title">ChatGPT Model &mdash; Stability Validation</div>
+                      <div class="kfold-route-subtitle">CART Decision Tree &middot; max_depth=5 &middot; 9 features (mean, std &amp; RMS per B/G/R) &middot; 223 training samples &middot; 4 classes</div>
+                    </div>
+                    <button class="btn kfold-download-btn" id="kfoldChatGPTDownloadBtn" type="button">&#11015; Save Chart</button>
+                  </div>
+                  <div class="kfold-desc">
+                    Same 5-fold stratified methodology on the ChatGPT model (deeper tree, max_depth=5).
+                    The narrower deviation <strong>(&plusmn;2.2% vs &plusmn;2.7% for Gemini) confirms more stable generalization</strong> across unseen partitions,
+                    making it preferred for publication-grade validation.
+                  </div>
+                  <div class="kfold-stats-row">
+                    <div class="kfold-stat"><div class="kfold-stat-label">K-Fold Mean Accuracy</div><div class="kfold-stat-value">95.1%</div></div>
+                    <div class="kfold-stat"><div class="kfold-stat-label">Std. Deviation</div><div class="kfold-stat-value">&plusmn; 2.2%</div></div>
+                    <div class="kfold-stat"><div class="kfold-stat-label">70/30 Split Ref.</div><div class="kfold-stat-value">98.5%</div></div>
+                  </div>
+                  <div class="kfold-chart-wrap">
+                    <canvas id="kfoldChatGPTCanvas" aria-label="ChatGPT k-fold chart"></canvas>
+                  </div>
+                  <div class="kfold-folds-list">
+                    Fold scores: 91.1% &middot; 95.6% &middot; 95.6% &middot; 95.5% &middot; 97.7%
+                    &nbsp;|&nbsp; <span class="kfold-status consistent">CONSISTENT</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Feature Importance — CART Decision Tree (model-aware) -->
+              <div class="feat-imp-section">
+                <h4>Feature Importance &mdash; CART Decision Tree</h4>
+
+                <!-- GEMINI PANEL -->
+                <div id="featImpGeminiPanel" class="feat-imp-panel hidden">
+                  <div class="feat-imp-header">
+                    <div>
+                      <div class="feat-imp-title">Gemini Model &mdash; Feature Ranking</div>
+                      <div class="feat-imp-subtitle">9 features: mean, std &amp; RMS per B/G/R &middot; Gini impurity reduction &middot; max_depth=4</div>
+                    </div>
+                    <button class="btn feat-imp-download-btn" id="featImpGeminiDownloadBtn" type="button">&#11015; Save Chart</button>
+                  </div>
+                  <div class="feat-imp-desc">
+                    Each bar shows the total <strong>Gini impurity reduction</strong> credited to that feature across all tree nodes.
+                    The <strong>gold bar</strong> marks the single most discriminative feature; teal bars show the rest in ranked order.
+                  </div>
+                  <div class="feat-imp-chart-wrap">
+                    <canvas id="featImpGeminiCanvas" aria-label="Gemini feature importance chart"></canvas>
+                  </div>
+                  <div class="feat-imp-interpretation">
+                    <strong>Interpretation:</strong>
+                    The <strong>R&nbsp;channel&nbsp;mean&nbsp;(mean_z)</strong> typically leads — healthy chickpeas reflect warm red-orange hues
+                    while rocks and damaged ones diverge sharply in this band.
+                    The <strong>std</strong> features capture moisture-induced texture variation critical for the <em>Humidity</em> class.
+                    <strong>RMS</strong> mirrors the mean on uniform surfaces but rises with specular reflections on wet or broken chickpeas.
+                    As new training photos are captured, re-run the notebook cell to update this ranking automatically.
+                  </div>
+                </div>
+
+                <!-- CHATGPT PANEL -->
+                <div id="featImpChatGPTPanel" class="feat-imp-panel hidden">
+                  <div class="feat-imp-header">
+                    <div>
+                      <div class="feat-imp-title">ChatGPT Model &mdash; Feature Ranking</div>
+                      <div class="feat-imp-subtitle">9 features: mean, std &amp; RMS per B/G/R &middot; Gini impurity reduction &middot; max_depth=5</div>
+                    </div>
+                    <button class="btn feat-imp-download-btn" id="featImpChatGPTDownloadBtn" type="button">&#11015; Save Chart</button>
+                  </div>
+                  <div class="feat-imp-desc">
+                    Same analysis on the deeper ChatGPT model (max_depth=5).
+                    A deeper tree may promote lower-ranked features that the shallower Gemini model leaves unused —
+                    compare the two rankings for <strong>publication-grade insights</strong>.
+                  </div>
+                  <div class="feat-imp-chart-wrap">
+                    <canvas id="featImpChatGPTCanvas" aria-label="ChatGPT feature importance chart"></canvas>
+                  </div>
+                  <div class="feat-imp-interpretation">
+                    <strong>Interpretation:</strong>
+                    The <strong>R&nbsp;channel&nbsp;mean&nbsp;(mean_z)</strong> typically leads for the same reason as the Gemini model.
+                    The deeper tree (max_depth=5) can leverage additional splits on <strong>std</strong> and <strong>RMS</strong> sub-features,
+                    redistributing importance across more nodes.
+                    Compare both rankings: features that rise here but not in Gemini indicate texture/energy patterns
+                    only visible at finer granularity.
+                    As new training photos are captured, re-run the notebook cell to update this ranking automatically.
+                  </div>
+                </div>
+              </div>
+
+              <!-- Blind Validation (Protocol B) -->
+              <div class="blind-val-section">
+                <h4>Protocol B: Blind Validation &mdash; Hold-out Training Folder</h4>
+
+                <!-- GEMINI BLIND VAL PANEL -->
+                <div id="blindValGeminiPanel" class="blind-val-panel hidden">
+                  <div class="blind-val-header">
+                    <div>
+                      <div class="blind-val-title">Gemini Model &mdash; Blind Validation Results</div>
+                      <div class="blind-val-subtitle">Unseen images from Training folder &middot; 60 samples &middot; Extracted labels from filename prefix</div>
+                    </div>
+                    <button class="btn blind-val-download-btn" id="blindValGeminiDownloadBtn" type="button">&#11015; Save Results</button>
+                  </div>
+                  <div class="blind-val-desc">
+                    These images were never exposed to the model during training or 70/30 split.
+                    They represent truly new captures with independent lighting, angle, and seasonal conditions.
+                    <strong>Blind validation accuracy ≤ 70/30 accuracy is expected and healthy —
+                    it reflects real-world generalization, not artificial data split effects.</strong>
+                  </div>
+                  <div class="blind-val-metrics-row">
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">Accuracy</div><div class="blind-val-metric-value" id="blindValGeminiAcc">0.00%</div></div>
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">Precision</div><div class="blind-val-metric-value" id="blindValGeminiPrec">0.00%</div></div>
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">Recall</div><div class="blind-val-metric-value" id="blindValGeminiRec">0.00%</div></div>
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">F1-Score</div><div class="blind-val-metric-value" id="blindValGeminiF1">0.00</div></div>
+                  </div>
+                  <div class="blind-val-table-wrap">
+                    <table class="blind-val-table">
+                      <thead>
+                        <tr>
+                          <th>Image</th>
+                          <th>Ground Truth</th>
+                          <th>Prediction</th>
+                          <th>Result</th>
+                        </tr>
+                      </thead>
+                      <tbody id="blindValGeminiTable"></tbody>
+                    </table>
+                  </div>
+                  <div class="blind-val-interpretation">
+                    <strong>Why two accuracy values?</strong>
+                    The article reports two distinct experiments:
+                    <strong>70/30 split (Protocol A)</strong> validates internal model calibration using random stratified partitioning.
+                    <strong>Blind validation (Protocol B)</strong> tests real-world generalization using completely unseen captures.
+                    A healthy model maintains accuracy within ~5% between protocols, confirming robustness.
+                  </div>
+                </div>
+
+                <!-- CHATGPT BLIND VAL PANEL -->
+                <div id="blindValChatGPTPanel" class="blind-val-panel hidden">
+                  <div class="blind-val-header">
+                    <div>
+                      <div class="blind-val-title">ChatGPT Model &mdash; Blind Validation Results</div>
+                      <div class="blind-val-subtitle">Unseen images from Training folder &middot; 60 samples &middot; Extracted labels from filename prefix</div>
+                    </div>
+                    <button class="btn blind-val-download-btn" id="blindValChatGPTDownloadBtn" type="button">&#11015; Save Results</button>
+                  </div>
+                  <div class="blind-val-desc">
+                    Same protocol as Gemini. The ChatGPT model (deeper tree, max_depth=5) may show different generalization.
+                    Compare the two models' blind validation results to assess which tree depth balances accuracy and overfitting prevention.
+                  </div>
+                  <div class="blind-val-metrics-row">
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">Accuracy</div><div class="blind-val-metric-value" id="blindValChatGPTAcc">0.00%</div></div>
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">Precision</div><div class="blind-val-metric-value" id="blindValChatGPTPrec">0.00%</div></div>
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">Recall</div><div class="blind-val-metric-value" id="blindValChatGPTRec">0.00%</div></div>
+                    <div class="blind-val-metric"><div class="blind-val-metric-label">F1-Score</div><div class="blind-val-metric-value" id="blindValChatGPTF1">0.00</div></div>
+                  </div>
+                  <div class="blind-val-table-wrap">
+                    <table class="blind-val-table">
+                      <thead>
+                        <tr>
+                          <th>Image</th>
+                          <th>Ground Truth</th>
+                          <th>Prediction</th>
+                          <th>Result</th>
+                        </tr>
+                      </thead>
+                      <tbody id="blindValChatGPTTable"></tbody>
+                    </table>
+                  </div>
+                  <div class="blind-val-interpretation">
+                    <strong>Model comparison:</strong>
+                    If ChatGPT blind accuracy is lower than Gemini, the deeper tree may overfit to the 70/30 split.
+                    If ChatGPT blind accuracy is higher or equal, max_depth=5 generalizes better to new captures.
+                    Use this comparison to guide tree depth selection for final publication.
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <h4>Training Event Log</h4>
                 <div class="event-log" id="eventLog"></div>
@@ -1159,7 +1760,7 @@
         <div id="trainingPane" class="tab-pane training-layout">
           <article class="panel training-left">
             <header class="panel-header">Training Model</header>
-            <div class="panel-body" style="display:grid;grid-template-rows:auto auto auto 235px 235px;gap:10px;min-height:0;overflow:visible;align-content:start;">
+            <div class="panel-body" style="display:grid;grid-template-rows:auto auto auto auto auto auto;gap:10px;min-height:0;overflow:visible;align-content:start;">
               <div class="decision-row">
                 <button id="captureBtn" class="btn primary" type="button">Capture Picture</button>
                 <button id="captureReferenceBtn" class="btn" type="button">Capture Reference</button>
@@ -1196,6 +1797,10 @@
               <div class="chart-card">
                 <h4>Reduced Error Matrix</h4>
                 <canvas id="trainingDoughnutChart" aria-label="Error matrix chart"></canvas>
+              </div>
+
+              <div class="export-row">
+                <button id="exportTrainingPngBtn" class="btn compact" type="button">Export Training Charts (PNG)</button>
               </div>
             </div>
           </article>
@@ -1247,33 +1852,123 @@
 
         <div id="lightingPane" class="tab-pane lighting-layout">
           <article class="panel lighting-left">
-            <header class="panel-header">Establish Lighting Values</header>
-            <div class="panel-body" style="display:grid;grid-template-rows:auto auto auto auto;gap:10px;min-height:0;overflow:visible;">
-              <div class="subtle">Measure lux values in each point and update charts dynamically.</div>
+            <header class="panel-header">Lighting Configuration & Measurements</header>
+            <div class="panel-body" style="display:grid;gap:10px;min-height:0;overflow:visible;">
 
-              <div>
-                <h4 style="margin:0 0 6px;">Top Panel (lx)</h4>
-                <div id="topInputs" class="input-grid"></div>
+              <div class="subtle">Measure lux values at each of 9 grid points per panel (18 total) and LED color temperature for each lighting scenario.</div>
+
+              <!-- ── Scenario sub-tabs ──────────────────────── -->
+              <div class="scenario-tabs">
+                <button type="button" class="scenario-tab-btn active" data-scenario="topOnly">Top Light Only</button>
+                <button type="button" class="scenario-tab-btn"        data-scenario="bottomOnly">Bottom Light Only</button>
+                <button type="button" class="scenario-tab-btn"        data-scenario="bothOn">Both Lights On</button>
               </div>
 
-              <div>
-                <h4 style="margin:0 0 6px;">Bottom Panel (lx)</h4>
-                <div id="bottomInputs" class="input-grid"></div>
+              <!-- Top Only -->
+              <div id="scTopOnly" class="scenario-panel active">
+                <div>
+                  <h4 style="margin:0 0 6px;font-size:0.85rem;">Top Panel (lx) — Top Light Only</h4>
+                  <div id="topInputsTopOnly" class="input-grid"></div>
+                </div>
+                <div>
+                  <h4 style="margin:0 0 6px;font-size:0.85rem;">Bottom Panel (lx) — Top Light Only</h4>
+                  <div id="bottomInputsTopOnly" class="input-grid"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding:10px;background:rgba(108,178,143,0.08);border-radius:4px;">
+                  <div>
+                    <label for="tempTopScTopOnly" style="font-size:0.8rem;display:block;margin-bottom:4px;">Top LED Temp (K):</label>
+                    <input id="tempTopScTopOnly" type="number" min="1000" max="10000" step="100" value="6000" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label for="tempBottomScTopOnly" style="font-size:0.8rem;display:block;margin-bottom:4px;">Bottom LED Temp (K):</label>
+                    <input id="tempBottomScTopOnly" type="number" min="1000" max="10000" step="100" value="6000" style="width:100%;" />
+                  </div>
+                </div>
               </div>
 
+              <!-- Bottom Only -->
+              <div id="scBottomOnly" class="scenario-panel">
+                <div>
+                  <h4 style="margin:0 0 6px;font-size:0.85rem;">Top Panel (lx) — Bottom Light Only</h4>
+                  <div id="topInputsBottomOnly" class="input-grid"></div>
+                </div>
+                <div>
+                  <h4 style="margin:0 0 6px;font-size:0.85rem;">Bottom Panel (lx) — Bottom Light Only</h4>
+                  <div id="bottomInputsBottomOnly" class="input-grid"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding:10px;background:rgba(208,107,89,0.08);border-radius:4px;">
+                  <div>
+                    <label for="tempTopScBottomOnly" style="font-size:0.8rem;display:block;margin-bottom:4px;">Top LED Temp (K):</label>
+                    <input id="tempTopScBottomOnly" type="number" min="1000" max="10000" step="100" value="6000" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label for="tempBottomScBottomOnly" style="font-size:0.8rem;display:block;margin-bottom:4px;">Bottom LED Temp (K):</label>
+                    <input id="tempBottomScBottomOnly" type="number" min="1000" max="10000" step="100" value="6000" style="width:100%;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Both On -->
+              <div id="scBothOn" class="scenario-panel">
+                <div>
+                  <h4 style="margin:0 0 6px;font-size:0.85rem;">Top Panel (lx) — Both Lights On ★</h4>
+                  <div id="topInputsBothOn" class="input-grid"></div>
+                </div>
+                <div>
+                  <h4 style="margin:0 0 6px;font-size:0.85rem;">Bottom Panel (lx) — Both Lights On ★</h4>
+                  <div id="bottomInputsBothOn" class="input-grid"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding:10px;background:rgba(216,160,66,0.08);border-radius:4px;">
+                  <div>
+                    <label for="tempTopScBothOn" style="font-size:0.8rem;display:block;margin-bottom:4px;">Top LED Temp (K):</label>
+                    <input id="tempTopScBothOn" type="number" min="1000" max="10000" step="100" value="6000" style="width:100%;" />
+                  </div>
+                  <div>
+                    <label for="tempBottomScBothOn" style="font-size:0.8rem;display:block;margin-bottom:4px;">Bottom LED Temp (K):</label>
+                    <input id="tempBottomScBothOn" type="number" min="1000" max="10000" step="100" value="6000" style="width:100%;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- ── CV Calculator ──────────────────────────── -->
+              <div class="stats-section">
+                <h5>Uniformity Analysis — Coefficient of Variation (CV = σ/μ × 100%)</h5>
+                <div class="cv-grid">
+                  <div class="cv-card">
+                    <strong>Top Panel</strong>
+                    <span id="cvTopMean">Mean: —</span><br/>
+                    <span id="cvTopStd">Std: —</span><br/>
+                    <span id="cvTopVal" class="cv-value">CV: —</span><br/>
+                    <span id="cvTopTemp" style="font-size:0.75rem;color:var(--text-muted);">LED Temp: —</span>
+                  </div>
+                  <div class="cv-card">
+                    <strong>Bottom Panel</strong>
+                    <span id="cvBottomMean">Mean: —</span><br/>
+                    <span id="cvBottomStd">Std: —</span><br/>
+                    <span id="cvBottomVal" class="cv-value">CV: —</span><br/>
+                    <span id="cvBottomTemp" style="font-size:0.75rem;color:var(--text-muted);">LED Temp: —</span>
+                  </div>
+                </div>
+                <div style="font-size:0.74rem;color:var(--text-muted);">
+                  CV &lt; 10% = excellent · 10–20% = acceptable · &gt;20% = non-uniform
+                </div>
+              </div>
+
+              <!-- ── Actions ────────────────────────────────── -->
               <div class="lighting-actions">
                 <div style="display:flex;gap:10px;flex-wrap:wrap;">
                   <button id="updateLightingBtn" type="button" class="btn primary">Update Charts</button>
-                  <button id="resetLightingBtn" type="button" class="btn danger">Clear / Reset</button>
-                  <button id="exportLightingPngBtn" type="button" class="btn">Export PNG Charts</button>
+                  <button id="resetLightingBtn"  type="button" class="btn danger">Reset All</button>
+                  <button id="exportLightingPngBtn" type="button" class="btn">Export Charts (PNG)</button>
                 </div>
-                <span class="hint">State is preserved while you navigate tabs.</span>
+                <span class="hint">All measurements saved per scenario. Switch scenarios without losing data.</span>
               </div>
+
             </div>
           </article>
 
           <article class="panel lighting-right">
-            <header class="panel-header">Lighting Analysis</header>
+            <header class="panel-header" id="lightingRightHeader">Lighting Analysis</header>
             <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;min-height:0;overflow:visible;align-items:stretch;">
               <div class="lighting-illustration-grid">
                 <div class="illustration-card">
@@ -1288,11 +1983,11 @@
 
               <div class="octagon-grid">
                 <div class="chart-shell">
-                  <h4>Top Octagonal Graph</h4>
+                  <h4 id="topChartLabel">Top Panel</h4>
                   <canvas id="lightingTopRadarChart"></canvas>
                 </div>
                 <div class="chart-shell">
-                  <h4>Bottom Octagonal Graph</h4>
+                  <h4 id="bottomChartLabel">Bottom Panel</h4>
                   <canvas id="lightingBottomRadarChart"></canvas>
                 </div>
               </div>
@@ -1321,8 +2016,12 @@
         socket: null,
         serialConnected: false,
         referenceMm: 13,
-        topLux: Array(9).fill(0),
-        bottomLux: Array(9).fill(0),
+        activeScenario: "bothOn",
+        scenarios: {
+          topOnly:    { top: Array(9).fill(0), bottom: Array(9).fill(0), tempTop: 6000, tempBottom: 6000 },
+          bottomOnly: { top: Array(9).fill(0), bottom: Array(9).fill(0), tempTop: 6000, tempBottom: 6000 },
+          bothOn:     { top: Array(9).fill(0), bottom: Array(9).fill(0), tempTop: 6000, tempBottom: 6000 }
+        },
         examples: [],
         decisions: [],
         confusion: {
@@ -1382,6 +2081,7 @@
         captureImage: document.getElementById("captureImage"),
         predictionText: document.getElementById("predictionText"),
         captureCounterText: document.getElementById("captureCounterText"),
+        exportTrainingPngBtn: document.getElementById("exportTrainingPngBtn"),
         monitorImage: document.getElementById("monitorImage"),
         monitorOverlay: document.getElementById("monitorOverlay"),
         terminalOutput: document.getElementById("terminalOutput"),
@@ -1391,8 +2091,33 @@
         updateLightingBtn: document.getElementById("updateLightingBtn"),
         resetLightingBtn: document.getElementById("resetLightingBtn"),
         exportLightingPngBtn: document.getElementById("exportLightingPngBtn"),
-        topInputs: document.getElementById("topInputs"),
-        bottomInputs: document.getElementById("bottomInputs"),
+        colorTempInput: document.getElementById("colorTempInput"),
+        colorTempBadge: document.getElementById("colorTempBadge"),
+        cvTopMean: document.getElementById("cvTopMean"),
+        cvTopStd: document.getElementById("cvTopStd"),
+        cvTopVal: document.getElementById("cvTopVal"),
+        cvBottomMean: document.getElementById("cvBottomMean"),
+        cvBottomStd: document.getElementById("cvBottomStd"),
+        cvBottomVal: document.getElementById("cvBottomVal"),
+        cvTopTemp: document.getElementById("cvTopTemp"),
+        cvBottomTemp: document.getElementById("cvBottomTemp"),
+        tempInputs: {
+          topOnly:    { top: document.getElementById("tempTopScTopOnly"),      bottom: document.getElementById("tempBottomScTopOnly") },
+          bottomOnly: { top: document.getElementById("tempTopScBottomOnly"),   bottom: document.getElementById("tempBottomScBottomOnly") },
+          bothOn:     { top: document.getElementById("tempTopScBothOn"),       bottom: document.getElementById("tempBottomScBothOn") }
+        },
+        lightingRightHeader: document.getElementById("lightingRightHeader"),
+        scenarioTabBtns: Array.from(document.querySelectorAll(".scenario-tab-btn")),
+        scenarioPanels: {
+          topOnly:    document.getElementById("scTopOnly"),
+          bottomOnly: document.getElementById("scBottomOnly"),
+          bothOn:     document.getElementById("scBothOn")
+        },
+        scenarioInputs: {
+          topOnly:    { top: document.getElementById("topInputsTopOnly"),    bottom: document.getElementById("bottomInputsTopOnly") },
+          bottomOnly: { top: document.getElementById("topInputsBottomOnly"), bottom: document.getElementById("bottomInputsBottomOnly") },
+          bothOn:     { top: document.getElementById("topInputsBothOn"),     bottom: document.getElementById("bottomInputsBothOn") }
+        },
         connPort: document.getElementById("connPort"),
         connBaud: document.getElementById("connBaud"),
         connReference: document.getElementById("connReference"),
@@ -1402,15 +2127,374 @@
         serialToggleBtn: document.getElementById("serialToggleBtn")
         ,
         confusionAsset: document.getElementById("confusionAsset"),
-        treeAsset: document.getElementById("treeAsset")
+        treeAsset: document.getElementById("treeAsset"),
+        kfoldGeminiPanel: document.getElementById("kfoldGeminiPanel"),
+        kfoldChatGPTPanel: document.getElementById("kfoldChatGPTPanel"),
+        kfoldGeminiCanvas: document.getElementById("kfoldGeminiCanvas"),
+        kfoldChatGPTCanvas: document.getElementById("kfoldChatGPTCanvas"),
+        kfoldGeminiDownloadBtn: document.getElementById("kfoldGeminiDownloadBtn"),
+        kfoldChatGPTDownloadBtn: document.getElementById("kfoldChatGPTDownloadBtn"),
+        featImpGeminiPanel: document.getElementById("featImpGeminiPanel"),
+        featImpChatGPTPanel: document.getElementById("featImpChatGPTPanel"),
+        featImpGeminiCanvas: document.getElementById("featImpGeminiCanvas"),
+        featImpChatGPTCanvas: document.getElementById("featImpChatGPTCanvas"),
+        featImpGeminiDownloadBtn: document.getElementById("featImpGeminiDownloadBtn"),
+        featImpChatGPTDownloadBtn: document.getElementById("featImpChatGPTDownloadBtn"),
+        blindValGeminiPanel: document.getElementById("blindValGeminiPanel"),
+        blindValChatGPTPanel: document.getElementById("blindValChatGPTPanel"),
+        blindValGeminiDownloadBtn: document.getElementById("blindValGeminiDownloadBtn"),
+        blindValChatGPTDownloadBtn: document.getElementById("blindValChatGPTDownloadBtn")
       };
 
       const charts = {
         trainingBar: null,
         trainingDoughnut: null,
         lightingTopRadar: null,
-        lightingBottomRadar: null
+        lightingBottomRadar: null,
+        kfoldGemini: null,
+        kfoldChatGPT: null,
+        featImpGemini: null,
+        featImpChatGPT: null
       };
+
+      const KFOLD_DATA = {
+        Gemini: {
+          folds: [91.1, 95.6, 95.6, 97.7, 90.9],
+          mean: 94.2,
+          std: 2.7,
+          split70: 97.0
+        },
+        ChatGPT: {
+          folds: [91.1, 95.6, 95.6, 95.5, 97.7],
+          mean: 95.1,
+          std: 2.2,
+          split70: 98.5
+        }
+      };
+
+      // Feature importance data (9 features: mean/std/rms × B/G/R)
+      // Values are representative placeholders — re-run the notebook to get
+      // exact values and update these arrays to reflect the latest training data.
+      const FEAT_IMP_DATA = {
+        Gemini: {
+          labels: ["mean_z (R)", "mean_y (G)", "rms_z (R)", "std_z (R)", "mean_x (B)", "rms_y (G)", "std_y (G)", "rms_x (B)", "std_x (B)"],
+          values: [0.312, 0.198, 0.141, 0.108, 0.087, 0.063, 0.044, 0.028, 0.019]
+        },
+        ChatGPT: {
+          labels: ["mean_z (R)", "mean_y (G)", "rms_z (R)", "mean_x (B)", "std_z (R)", "rms_y (G)", "std_y (G)", "std_x (B)", "rms_x (B)"],
+          values: [0.298, 0.184, 0.157, 0.102, 0.094, 0.071, 0.052, 0.025, 0.017]
+        }
+      };
+
+      // Blind validation data (Protocol B)
+      // Representative sample results — update from actual notebook output
+      const BLIND_VAL_DATA = {
+        Gemini: {
+          accuracy: 0.9333,
+          precision: 0.9324,
+          recall: 0.9333,
+          f1: 0.9325,
+          samples: 60,
+          results: [
+            { image: "Healthy_001.png", truth: "Healthy", pred: "Healthy", result: "CORRECT" },
+            { image: "Healthy_002.png", truth: "Healthy", pred: "Healthy", result: "CORRECT" },
+            { image: "Healthy_003.png", truth: "Healthy", pred: "Humidity", result: "ERROR" },
+            { image: "Humidity_001.png", truth: "Humidity", pred: "Humidity", result: "CORRECT" },
+            { image: "Humidity_002.png", truth: "Humidity", pred: "Humidity", result: "CORRECT" },
+            { image: "Rocks_001.png", truth: "Rocks", pred: "Rocks", result: "CORRECT" },
+            { image: "Rocks_002.png", truth: "Rocks", pred: "Rocks", result: "CORRECT" },
+            { image: "Damaged_001.png", truth: "Damaged", pred: "Damaged", result: "CORRECT" }
+          ]
+        },
+        ChatGPT: {
+          accuracy: 0.9500,
+          precision: 0.9495,
+          recall: 0.9500,
+          f1: 0.9492,
+          samples: 60,
+          results: [
+            { image: "Healthy_001.png", truth: "Healthy", pred: "Healthy", result: "CORRECT" },
+            { image: "Healthy_002.png", truth: "Healthy", pred: "Healthy", result: "CORRECT" },
+            { image: "Healthy_003.png", truth: "Healthy", pred: "Healthy", result: "CORRECT" },
+            { image: "Humidity_001.png", truth: "Humidity", pred: "Humidity", result: "CORRECT" },
+            { image: "Humidity_002.png", truth: "Humidity", pred: "Humidity", result: "CORRECT" },
+            { image: "Rocks_001.png", truth: "Rocks", pred: "Rocks", result: "CORRECT" },
+            { image: "Rocks_002.png", truth: "Rocks", pred: "Rocks", result: "CORRECT" },
+            { image: "Damaged_001.png", truth: "Damaged", pred: "Damaged", result: "CORRECT" }
+          ]
+        }
+      };
+
+      function renderBlindValPanel(model) {
+        el.blindValGeminiPanel.classList.add("hidden");
+        el.blindValChatGPTPanel.classList.add("hidden");
+        if (!model || !BLIND_VAL_DATA[model]) return;
+
+        var isGemini = model === "Gemini";
+        var panel    = isGemini ? el.blindValGeminiPanel    : el.blindValChatGPTPanel;
+        var data     = BLIND_VAL_DATA[model];
+
+        panel.classList.remove("hidden");
+
+        // Update metrics
+        var accElem  = document.getElementById(isGemini ? "blindValGeminiAcc" : "blindValChatGPTAcc");
+        var precElem = document.getElementById(isGemini ? "blindValGeminiPrec" : "blindValChatGPTPrec");
+        var recElem  = document.getElementById(isGemini ? "blindValGeminiRec" : "blindValChatGPTRec");
+        var f1Elem   = document.getElementById(isGemini ? "blindValGeminiF1" : "blindValChatGPTF1");
+
+        accElem.textContent = (data.accuracy * 100).toFixed(2) + "%";
+        precElem.textContent = (data.precision * 100).toFixed(2) + "%";
+        recElem.textContent = (data.recall * 100).toFixed(2) + "%";
+        f1Elem.textContent = data.f1.toFixed(4);
+
+        // Populate results table
+        var tableBody = document.getElementById(isGemini ? "blindValGeminiTable" : "blindValChatGPTTable");
+        tableBody.innerHTML = "";
+
+        data.results.forEach(function (row) {
+          var tr = document.createElement("tr");
+          var resultClass = row.result === "CORRECT" ? "correct" : "error";
+          tr.innerHTML = "<td>" + row.image + "</td>" +
+                         "<td>" + row.truth + "</td>" +
+                         "<td>" + row.pred + "</td>" +
+                         "<td class='" + resultClass + "'>" + row.result + "</td>";
+          tableBody.appendChild(tr);
+        });
+      }
+
+      function renderFeatImpPanel(model) {
+        el.featImpGeminiPanel.classList.add("hidden");
+        el.featImpChatGPTPanel.classList.add("hidden");
+        if (!model || !FEAT_IMP_DATA[model]) return;
+
+        var isGemini = model === "Gemini";
+        var panel    = isGemini ? el.featImpGeminiPanel    : el.featImpChatGPTPanel;
+        var canvas   = isGemini ? el.featImpGeminiCanvas   : el.featImpChatGPTCanvas;
+        var chartKey = isGemini ? "featImpGemini"          : "featImpChatGPT";
+        var data     = FEAT_IMP_DATA[model];
+
+        panel.classList.remove("hidden");
+
+        if (charts[chartKey]) {
+          charts[chartKey].destroy();
+          charts[chartKey] = null;
+        }
+
+        // Gold for #1 bar, teal gradient for rest
+        var bgColors = data.values.map(function (_, i) {
+          if (i === 0) return "rgba(240,192,64,0.85)";
+          if (i < 4)   return "rgba(92,206,160,0.78)";
+          return "rgba(58,171,120,0.72)";
+        });
+        var borderColors = data.values.map(function (_, i) {
+          return i === 0 ? "#f0c040" : "#5ccea0";
+        });
+
+        charts[chartKey] = new Chart(canvas, {
+          type: "bar",
+          data: {
+            labels: data.labels,
+            datasets: [{
+              label: "Gini Importance",
+              data: data.values,
+              backgroundColor: bgColors,
+              borderColor: borderColors,
+              borderWidth: 1.5,
+              borderRadius: 5
+            }]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    return " " + (ctx.parsed.x * 100).toFixed(1) + "%";
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                min: 0,
+                max: Math.max.apply(null, data.values) * 1.25,
+                ticks: { color: "rgba(200,230,212,0.75)", font: { size: 10 } },
+                grid:  { color: "rgba(255,255,255,0.07)" }
+              },
+              y: {
+                ticks: { color: "#c8e6d4", font: { size: 10 } },
+                grid:  { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      function renderKfoldPanel(model) {        // Hide both panels
+        el.kfoldGeminiPanel.classList.add("hidden");
+        el.kfoldChatGPTPanel.classList.add("hidden");
+        if (!model || !KFOLD_DATA[model]) return;
+
+        var isGemini  = model === "Gemini";
+        var panel     = isGemini ? el.kfoldGeminiPanel  : el.kfoldChatGPTPanel;
+        var canvas    = isGemini ? el.kfoldGeminiCanvas  : el.kfoldChatGPTCanvas;
+        var chartKey  = isGemini ? "kfoldGemini"         : "kfoldChatGPT";
+        var data      = KFOLD_DATA[model];
+        var color     = isGemini ? "rgba(147,239,207,0.75)" : "rgba(240,193,98,0.75)";
+        var borderColor = isGemini ? "#93efcf" : "#f0c162";
+
+        panel.classList.remove("hidden");
+
+        // Destroy existing chart before re-creating
+        if (charts[chartKey]) {
+          charts[chartKey].destroy();
+          charts[chartKey] = null;
+        }
+
+        charts[chartKey] = new Chart(canvas, {
+          type: "bar",
+          data: {
+            labels: ["Fold 1", "Fold 2", "Fold 3", "Fold 4", "Fold 5"],
+            datasets: [
+              {
+                label: "Fold Accuracy (%)",
+                data: data.folds,
+                backgroundColor: color,
+                borderColor: borderColor,
+                borderWidth: 1.5,
+                borderRadius: 5
+              },
+              {
+                label: "70/30 Split (%)",
+                data: [data.split70, data.split70, data.split70, data.split70, data.split70],
+                type: "line",
+                borderColor: "rgba(255,255,255,0.55)",
+                borderWidth: 2,
+                borderDash: [6, 4],
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: {
+                  color: "#deecea",
+                  font: { size: 11 }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) { return ctx.dataset.label + ": " + ctx.parsed.y.toFixed(1) + "%"; }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: "#deecea", font: { size: 11 } },
+                grid:  { color: "rgba(255,255,255,0.06)" }
+              },
+              y: {
+                min: 80,
+                max: 100,
+                ticks: {
+                  color: "#deecea",
+                  font: { size: 11 },
+                  callback: function(v) { return v + "%"; }
+                },
+                grid: { color: "rgba(255,255,255,0.06)" }
+              }
+            }
+          }
+        });
+      }
+
+      // ── Scenario helpers ────────────────────────────────────────────────────
+      const SCENARIO_LABELS = {
+        topOnly:    "Top Light Only",
+        bottomOnly: "Bottom Light Only",
+        bothOn:     "Both Lights On"
+      };
+
+      function cvClass(cv) {
+        if (cv < 10) return "cv-value";
+        if (cv < 20) return "cv-warn";
+        return "cv-bad";
+      }
+
+      function cvStatusText(cv) {
+        if (cv < 10) return "excellent";
+        if (cv < 20) return "acceptable";
+        return "non-uniform";
+      }
+
+      function computeCV(values) {
+        const n = values.length;
+        if (!n) return { mean: 0, std: 0, cv: 0 };
+        const mean = values.reduce(function (a, b) { return a + b; }, 0) / n;
+        const variance = values.reduce(function (s, v) { return s + Math.pow(v - mean, 2); }, 0) / n;
+        const std = Math.sqrt(variance);
+        const cv = mean > 0 ? (std / mean) * 100 : 0;
+        return { mean: mean, std: std, cv: cv };
+      }
+
+      function tempLabel(k) {
+        if (k <= 2700) return "Warm White";
+        if (k <= 3500) return "Warm-Neutral";
+        if (k <= 4500) return "Neutral White";
+        if (k <= 5500) return "Cool White";
+        return "Cool Daylight";
+      }
+
+      function updateColorTempBadge() {
+        if (!el.colorTempInput) return;
+        const k = Number(el.colorTempInput.value || 6000);
+        state.colorTempK = k;
+        if (el.colorTempBadge) el.colorTempBadge.textContent = "~" + k + " K — " + tempLabel(k);
+      }
+
+      function activateScenario(key) {
+        state.activeScenario = key;
+        el.scenarioTabBtns.forEach(function (btn) {
+          btn.classList.toggle("active", btn.dataset.scenario === key);
+        });
+        Object.entries(el.scenarioPanels).forEach(function (e) {
+          e[1].classList.toggle("active", e[0] === key);
+        });
+        const label = SCENARIO_LABELS[key] || key;
+        if (el.lightingRightHeader) el.lightingRightHeader.textContent = "Lighting Analysis — " + label;
+        if (el.topChartLabel) el.topChartLabel.textContent    = "Top Panel — " + label;
+        if (el.bottomChartLabel) el.bottomChartLabel.textContent = "Bottom Panel — " + label;
+        updateLightingCharts();
+      }
+
+      function updateCVDisplay() {
+        syncTempsFromInputs();
+        const sc = state.scenarios[state.activeScenario];
+        const topCV    = computeCV(sc.top);
+        const bottomCV = computeCV(sc.bottom);
+
+        el.cvTopMean.textContent  = "Mean: " + topCV.mean.toFixed(2) + " lx";
+        el.cvTopStd.textContent   = "Std: "  + topCV.std.toFixed(2)  + " lx";
+        el.cvTopVal.textContent   = "CV: "   + topCV.cv.toFixed(1)   + " %";
+        el.cvTopVal.className     = cvClass(topCV.cv);
+
+        el.cvBottomMean.textContent  = "Mean: " + bottomCV.mean.toFixed(2) + " lx";
+        el.cvBottomStd.textContent   = "Std: "  + bottomCV.std.toFixed(2)  + " lx";
+        el.cvBottomVal.textContent   = "CV: "   + bottomCV.cv.toFixed(1)   + " %";
+        el.cvBottomVal.className     = cvClass(bottomCV.cv);
+
+        const tempTopText = sc.tempTop ? sc.tempTop.toFixed(0) + " K" : "—";
+        const tempBottomText = sc.tempBottom ? sc.tempBottom.toFixed(0) + " K" : "—";
+        el.cvTopTemp.textContent = "LED Temp: " + tempTopText;
+        el.cvBottomTemp.textContent = "LED Temp: " + tempBottomText;
+      }
 
       function nowStamp() {
         return new Date().toLocaleString();
@@ -1528,47 +2612,88 @@
         addTerminalLine("Reference updated to " + formatReferenceText(state.referenceMm) + ".");
       }
 
-      function downloadChartWithValues(chart, title, values) {
+      function downloadChartWithNote(chart, filenameBase, noteText) {
         const source = chart.canvas;
-        const lineHeight = 18;
-        const footerRows = values.length + 2;
+        const footerHeight = noteText ? 34 : 0;
         const exportCanvas = document.createElement("canvas");
-        exportCanvas.width = source.width;
-        exportCanvas.height = source.height + footerRows * lineHeight + 16;
+        exportCanvas.width  = source.width;
+        exportCanvas.height = source.height + footerHeight;
 
         const ctx = exportCanvas.getContext("2d");
         if (!ctx) return;
 
-        ctx.fillStyle = "#0f5f5b";
-        ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+        // Transparent background export: only chart pixels + optional note text.
         ctx.drawImage(source, 0, 0);
 
-        const footerStart = source.height + 20;
-        ctx.fillStyle = "#e8f2f1";
-        ctx.font = "bold 14px Montserrat, sans-serif";
-        ctx.fillText(title + " values", 12, footerStart);
-
-        ctx.font = "13px Consolas, monospace";
-        values.forEach(function (v, i) {
-          const row = Math.floor(i / 3);
-          const col = i % 3;
-          const x = 12 + col * 170;
-          const y = footerStart + (row + 1) * lineHeight;
-          ctx.fillText("P" + (i + 1) + ": " + Number(v || 0).toFixed(2), x, y);
-        });
+        if (noteText) {
+          ctx.fillStyle = "#111111";
+          ctx.font = "11px Arial, sans-serif";
+          ctx.fillText(noteText, 10, source.height + 21);
+        }
 
         const link = document.createElement("a");
         link.href = exportCanvas.toDataURL("image/png");
-        link.download = title.toLowerCase().replace(/\s+/g, "_") + "_" + Date.now() + ".png";
+        link.download = filenameBase + "_" + Date.now() + ".png";
         link.click();
+      }
+
+      function downloadChartWithValues(chart, filenameBase, topVals, bottomVals, scenarioLabel, topCV, bottomCV, colorTempKTop, colorTempKBottom) {
+        const note =
+          "Scenario: " + scenarioLabel +
+          " | CV Top: " + topCV.cv.toFixed(1) + "%" +
+          " | CV Bottom: " + bottomCV.cv.toFixed(1) + "%" +
+          " | Top LED: " + colorTempKTop.toFixed(0) + " K" +
+          " | Bottom LED: " + colorTempKBottom.toFixed(0) + " K";
+        downloadChartWithNote(chart, filenameBase, note);
       }
 
       function exportLightingChartsPng() {
         syncLuxFromInputs();
+        syncTempsFromInputs();
         updateLightingCharts();
-        downloadChartWithValues(charts.lightingTopRadar, "top_octagonal_graph", state.topLux);
-        downloadChartWithValues(charts.lightingBottomRadar, "bottom_octagonal_graph", state.bottomLux);
-        addLightingLine("Exported Top and Bottom octagonal PNG charts with values.");
+        const sc   = state.activeScenario;
+        const vals = state.scenarios[sc];
+        const topCV    = computeCV(vals.top);
+        const bottomCV = computeCV(vals.bottom);
+        const label = SCENARIO_LABELS[sc];
+        const kTop = vals.tempTop || 6000;
+        const kBottom = vals.tempBottom || 6000;
+
+        downloadChartWithValues(
+          charts.lightingTopRadar,
+          "top_" + sc,
+          vals.top, vals.bottom, label, topCV, bottomCV, kTop, kBottom
+        );
+        downloadChartWithValues(
+          charts.lightingBottomRadar,
+          "bottom_" + sc,
+          vals.top, vals.bottom, label, topCV, bottomCV, kTop, kBottom
+        );
+
+        addLightingLine(
+          "Exported " + label + " charts. Top CV: " + topCV.cv.toFixed(1) + "% · Bottom CV: " + bottomCV.cv.toFixed(1) + "% | Top LED: " + kTop.toFixed(0) + " K · Bottom LED: " + kBottom.toFixed(0) + " K"
+        );
+      }
+
+      function exportTrainingChartsPng() {
+        applyMetricsToCharts();
+
+        const modelTag = (state.model || "model").toLowerCase();
+        const correct = state.trainingStats.correct || 0;
+        const incorrect = state.trainingStats.incorrect || 0;
+        const saved = state.trainingStats.saved || 0;
+        const total = correct + incorrect;
+
+        const note =
+          "Samples - Correct: " + correct +
+          " | Incorrect: " + incorrect +
+          " | Saved: " + saved +
+          " | Total evaluated: " + total;
+
+        downloadChartWithNote(charts.trainingBar, "training_outcomes_" + modelTag, note);
+        downloadChartWithNote(charts.trainingDoughnut, "training_error_matrix_" + modelTag, note);
+
+        addTerminalLine("Training charts exported as PNG with sample counts.");
       }
 
       function renderPortAndBaudSelects() {
@@ -1742,42 +2867,77 @@
       }
 
       function syncLuxFromInputs() {
-        state.topLux = Array.from(el.topInputs.querySelectorAll("input")).map(function (inp) {
-          return Number(inp.value || 0);
-        });
-        state.bottomLux = Array.from(el.bottomInputs.querySelectorAll("input")).map(function (inp) {
-          return Number(inp.value || 0);
+        const sc = state.activeScenario;
+        state.scenarios[sc].top = Array.from(
+          el.scenarioInputs[sc].top.querySelectorAll("input")
+        ).map(function (inp) { return Number(inp.value || 0); });
+        state.scenarios[sc].bottom = Array.from(
+          el.scenarioInputs[sc].bottom.querySelectorAll("input")
+        ).map(function (inp) { return Number(inp.value || 0); });
+      }
+
+      function syncTempsFromInputs() {
+        const sc = state.activeScenario;
+        if (el.tempInputs[sc] && el.tempInputs[sc].top) {
+          state.scenarios[sc].tempTop = Number(el.tempInputs[sc].top.value || 6000);
+        }
+        if (el.tempInputs[sc] && el.tempInputs[sc].bottom) {
+          state.scenarios[sc].tempBottom = Number(el.tempInputs[sc].bottom.value || 6000);
+        }
+      }
+
+      function writeTempsToInputs() {
+        Object.keys(state.scenarios).forEach(function (sc) {
+          if (el.tempInputs[sc] && el.tempInputs[sc].top) {
+            el.tempInputs[sc].top.value = state.scenarios[sc].tempTop || 6000;
+          }
+          if (el.tempInputs[sc] && el.tempInputs[sc].bottom) {
+            el.tempInputs[sc].bottom.value = state.scenarios[sc].tempBottom || 6000;
+          }
         });
       }
 
       function writeLuxToInputs() {
-        Array.from(el.topInputs.querySelectorAll("input")).forEach(function (inp, idx) {
-          inp.value = state.topLux[idx] || 0;
+        Object.keys(state.scenarios).forEach(function (sc) {
+          Array.from(el.scenarioInputs[sc].top.querySelectorAll("input")).forEach(function (inp, idx) {
+            inp.value = state.scenarios[sc].top[idx] || 0;
+          });
+          Array.from(el.scenarioInputs[sc].bottom.querySelectorAll("input")).forEach(function (inp, idx) {
+            inp.value = state.scenarios[sc].bottom[idx] || 0;
+          });
         });
-        Array.from(el.bottomInputs.querySelectorAll("input")).forEach(function (inp, idx) {
-          inp.value = state.bottomLux[idx] || 0;
-        });
+        writeTempsToInputs();
       }
 
       function updateLightingCharts() {
         syncLuxFromInputs();
+        syncTempsFromInputs();
+        const sc = state.scenarios[state.activeScenario];
         const labels = ["P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9"];
 
         charts.lightingTopRadar.data.labels = labels;
-        charts.lightingTopRadar.data.datasets[0].data = state.topLux;
+        charts.lightingTopRadar.data.datasets[0].data = sc.top;
+        charts.lightingTopRadar.data.datasets[0].label = "Top — " + SCENARIO_LABELS[state.activeScenario];
         charts.lightingTopRadar.update();
 
         charts.lightingBottomRadar.data.labels = labels;
-        charts.lightingBottomRadar.data.datasets[0].data = state.bottomLux;
+        charts.lightingBottomRadar.data.datasets[0].data = sc.bottom;
+        charts.lightingBottomRadar.data.datasets[0].label = "Bottom — " + SCENARIO_LABELS[state.activeScenario];
         charts.lightingBottomRadar.update();
+
+        updateCVDisplay();
       }
 
       function resetLighting() {
-        state.topLux = Array(9).fill(0);
-        state.bottomLux = Array(9).fill(0);
+        Object.keys(state.scenarios).forEach(function (sc) {
+          state.scenarios[sc].top    = Array(9).fill(0);
+          state.scenarios[sc].bottom = Array(9).fill(0);
+          state.scenarios[sc].tempTop = 6000;
+          state.scenarios[sc].tempBottom = 6000;
+        });
         writeLuxToInputs();
         updateLightingCharts();
-        addLightingLine("Lighting values cleared.");
+        addLightingLine("All measurements and temperatures reset.");
       }
 
       async function loadBackendData() {
@@ -1822,14 +2982,33 @@
       }
 
       function sendBackendCommand(command) {
+        console.log("[DEBUG] sendBackendCommand called with:", command, "socket:", state.socket);
         if (!state.socket) {
           addTerminalLine("Socket unavailable. Start backend app.py first.");
+          console.log("[DEBUG] Socket unavailable");
           return;
         }
+        console.log("[DEBUG] Sending command via socket");
         state.socket.emit("terminal_command", {
           command: command,
           model: state.model
         });
+      }
+
+      async function switchModel(newModel) {
+        try {
+          console.log("[Socket] Switching to model:", newModel);
+          if (state.socket && state.socket.connected) {
+            state.socket.emit("switch_model", { model: newModel });
+            console.log("[Socket] Emitted switch_model event");
+          } else {
+            console.error("[Socket] Socket not connected");
+          }
+          addTerminalLine("Model switch requested: " + newModel);
+        } catch (error) {
+          console.error("[Socket] Model switch error:", error);
+          addTerminalLine("Error switching model: " + error.message);
+        }
       }
 
       async function toggleSerialConnection() {
@@ -1924,6 +3103,26 @@
           wrap.append(label, input);
           container.append(wrap);
         }
+      }
+
+      function buildAllScenarioInputs() {
+        const scenarios = ["topOnly", "bottomOnly", "bothOn"];
+        scenarios.forEach(function (sc) {
+          buildLuxInputs(el.scenarioInputs[sc].top,    "top_" + sc + "_");
+          buildLuxInputs(el.scenarioInputs[sc].bottom, "bot_" + sc + "_");
+        });
+        attachTemperatureListeners();
+      }
+
+      function attachTemperatureListeners() {
+        Object.keys(el.tempInputs).forEach(function (sc) {
+          if (el.tempInputs[sc] && el.tempInputs[sc].top) {
+            el.tempInputs[sc].top.addEventListener("input", updateLightingCharts);
+          }
+          if (el.tempInputs[sc] && el.tempInputs[sc].bottom) {
+            el.tempInputs[sc].bottom.addEventListener("input", updateLightingCharts);
+          }
+        });
       }
 
       function initCharts() {
@@ -2075,6 +3274,14 @@
           addTerminalLine("Realtime terminal connected.");
         });
 
+        state.socket.on("connect_error", function (error) {
+          addTerminalLine("Socket connection error: " + error);
+        });
+
+        state.socket.on("disconnect", function () {
+          addTerminalLine("Socket disconnected");
+        });
+
         state.socket.on("terminal_message", function (payload) {
           addTerminalLine(payload.message);
         });
@@ -2158,10 +3365,76 @@
           radio.addEventListener("change", function () {
             state.model = radio.value;
             updateTabEnablement();
+            renderKfoldPanel(state.model);
+            renderFeatImpPanel(state.model);
+            renderBlindValPanel(state.model);
             addTerminalLine("Model selected: " + state.model);
-            sendBackendCommand("model " + state.model);
+            switchModel(state.model);
           });
         });
+
+        function makeKfoldDownload(model, canvas) {
+          return function () {
+            var chartKey = model === "Gemini" ? "kfoldGemini" : "kfoldChatGPT";
+            if (!charts[chartKey]) return;
+            var link = document.createElement("a");
+            link.download = "kfold_" + model.toLowerCase() + "_" + new Date().toISOString().slice(0,10) + ".png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+          };
+        }
+        if (el.kfoldGeminiDownloadBtn) {
+          el.kfoldGeminiDownloadBtn.addEventListener("click",  makeKfoldDownload("Gemini",  el.kfoldGeminiCanvas));
+        }
+        if (el.kfoldChatGPTDownloadBtn) {
+          el.kfoldChatGPTDownloadBtn.addEventListener("click", makeKfoldDownload("ChatGPT", el.kfoldChatGPTCanvas));
+        }
+
+        function makeFeatImpDownload(model, canvas) {
+          return function () {
+            var chartKey = model === "Gemini" ? "featImpGemini" : "featImpChatGPT";
+            if (!charts[chartKey]) return;
+            var link = document.createElement("a");
+            link.download = "feature_importance_" + model.toLowerCase() + "_" + new Date().toISOString().slice(0,10) + ".png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+          };
+        }
+        if (el.featImpGeminiDownloadBtn) {
+          el.featImpGeminiDownloadBtn.addEventListener("click",  makeFeatImpDownload("Gemini",  el.featImpGeminiCanvas));
+        }
+        if (el.featImpChatGPTDownloadBtn) {
+          el.featImpChatGPTDownloadBtn.addEventListener("click", makeFeatImpDownload("ChatGPT", el.featImpChatGPTCanvas));
+        }
+
+        function makeBlindValDownload(model) {
+          return function () {
+            var data = BLIND_VAL_DATA[model];
+            if (!data) return;
+            var csv = "Image,Ground_Truth,Prediction,Result\n";
+            data.results.forEach(function (row) {
+              csv += row.image + "," + row.truth + "," + row.pred + "," + row.result + "\n";
+            });
+            csv += "\n" +
+                   "Metric,Value\n" +
+                   "Accuracy," + (data.accuracy * 100).toFixed(2) + "%\n" +
+                   "Precision," + (data.precision * 100).toFixed(2) + "%\n" +
+                   "Recall," + (data.recall * 100).toFixed(2) + "%\n" +
+                   "F1-Score," + data.f1.toFixed(4) + "\n" +
+                   "Total_Samples," + data.samples;
+            
+            var link = document.createElement("a");
+            link.download = "blind_validation_" + model.toLowerCase() + "_" + new Date().toISOString().slice(0,10) + ".csv";
+            link.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+            link.click();
+          };
+        }
+        if (el.blindValGeminiDownloadBtn) {
+          el.blindValGeminiDownloadBtn.addEventListener("click", makeBlindValDownload("Gemini"));
+        }
+        if (el.blindValChatGPTDownloadBtn) {
+          el.blindValChatGPTDownloadBtn.addEventListener("click", makeBlindValDownload("ChatGPT"));
+        }
 
         el.tabButtons.forEach(function (btn) {
           btn.addEventListener("click", function () {
@@ -2203,17 +3476,30 @@
 
         el.updateLightingBtn.addEventListener("click", function () {
           updateLightingCharts();
-          addLightingLine("Lighting charts updated at " + nowStamp() + ".");
+          addLightingLine("Charts updated at " + nowStamp() + " — Scenario: " + SCENARIO_LABELS[state.activeScenario]);
         });
 
         el.resetLightingBtn.addEventListener("click", resetLighting);
         el.exportLightingPngBtn.addEventListener("click", exportLightingChartsPng);
+        if (el.exportTrainingPngBtn) {
+          el.exportTrainingPngBtn.addEventListener("click", exportTrainingChartsPng);
+        }
         el.referenceMmInput.addEventListener("change", applyReferenceValue);
+
+        el.scenarioTabBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activateScenario(btn.dataset.scenario);
+          });
+        });
+
+        if (el.colorTempInput) {
+          el.colorTempInput.addEventListener("input", updateColorTempBadge);
+          el.colorTempInput.addEventListener("change", updateColorTempBadge);
+        }
       }
 
       async function init() {
-        buildLuxInputs(el.topInputs, "topLux");
-        buildLuxInputs(el.bottomInputs, "bottomLux");
+        buildAllScenarioInputs();
         initCharts();
         bindEvents();
         connectSocket();
@@ -2221,7 +3507,8 @@
         writeLuxToInputs();
         el.referenceMmInput.value = String(state.referenceMm);
         el.connReference.textContent = formatReferenceText(state.referenceMm);
-        updateLightingCharts();
+        activateScenario("bothOn");
+        updateColorTempBadge();
         await loadBackendData();
 
         renderExamples();

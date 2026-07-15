@@ -1,0 +1,15 @@
+# Core data science
+numpy==2.5.0
+pandas==3.0.3
+matplotlib==3.11.0
+seaborn==0.13.2
+
+# Machine learning
+scikit-learn==1.9.0
+
+# Image processing
+opencv-python==4.13.0.92
+
+# Jupyter
+ipykernel
+notebook
