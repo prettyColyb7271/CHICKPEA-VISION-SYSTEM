@@ -216,13 +216,12 @@ All pinned versions are in `requirements.txt` (root) and `chickpea-ai/requiremen
 
 ---
 
-## Original Team
+## Team
 
 - Linda Alessandra López Bay
-- José Ernesto López Manzanares
-- Humberto Manuel Pérez García
 
-**Subject:** Intelligent Control — Second Midterm Exam  
+**Project:** Chickpea Vision System  
+**Subject:** Intelligent Control  
 **Teacher:** Victor Hugo Benítez Baltazar
 
 ## 1. PlatformIO Installation and Validation
