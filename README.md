@@ -174,16 +174,45 @@ These scripts are **not required** for normal usage, they are provided for devel
 
 ## Dependencies
 
-All pinned versions are in `requirements.txt`. Key libraries:
+All pinned versions are in `requirements.txt` (root) and `chickpea-ai/requirements.txt`. This is the full list of libraries used across the notebooks, the AI scripts, the Flask backend and the ESP32 firmware.
 
-| Library | Version | Purpose |
+### Data science and machine learning (notebooks, `chickpea-ai/`, `verification/`)
+
+| Library | Version | Used for |
 |---|---|---|
-| numpy | 2.5.0 | Numerical computing |
-| pandas | 3.0.3 | Data management |
-| opencv-python | 4.13.0.92 | Image reading and processing |
-| scikit-learn | 1.9.0 | Decision tree model |
-| matplotlib | 3.11.0 | Plots and tree visualization |
-| seaborn | 0.13.2 | Confusion matrix heatmap |
+| numpy | 2.5.0 | Numerical arrays, mean/std/RMS calculations for each BGR channel |
+| pandas | 3.0.3 | Building and reading the feature dataset (CSV), filtering by class |
+| opencv-python (cv2) | 4.13.0.92 | Reading images, color/channel handling, resizing |
+| scikit-learn | 1.9.0 | `DecisionTreeClassifier` (CART), `train_test_split`, `StratifiedKFold`, `cross_val_score`, accuracy/precision/recall/F1 metrics |
+| matplotlib | 3.11.0 | Plotting the decision tree and confusion matrix |
+| seaborn | 0.13.2 | Confusion matrix heatmap styling |
+
+### Web backend (`app.py`, `chickpea-ai/src/`)
+
+| Library | Purpose |
+|---|---|
+| Flask | HTTP routes for the SPA, dataset images and REST API |
+| Flask-SocketIO | Real-time terminal/event stream between backend and browser |
+| python-socketio | Socket.IO client, used by test scripts to talk to the server |
+| eventlet | Async worker used by Flask-SocketIO |
+| pyserial (serial) | Serial communication with the ESP32-CAM over USB |
+
+### Notebooks and development tools
+
+| Library | Purpose |
+|---|---|
+| Jupyter / notebook / ipykernel | Running and editing the `.ipynb` notebooks |
+
+### Python standard library (already included with Python, no install needed)
+
+`os`, `sys`, `csv`, `json`, `random`, `base64`, `copy`, `logging`, `threading`, `time`, `datetime`, `pathlib`, `dataclasses`, `typing`
+
+### ESP32 firmware (`esp32-camera-firmware/`)
+
+| Library | Purpose |
+|---|---|
+| Arduino-ESP32 framework (camera stack) | Camera driver and board support, provided by PlatformIO's `espressif32` platform |
+| ArduinoJson | Building/parsing JSON messages sent over serial to the Python backend |
 
 ---
 
