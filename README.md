@@ -5,8 +5,8 @@ using simulated sensor features (mean, standard deviation, RMS) extracted from B
 and a CART (Decision Tree) machine-learning model.
 
 The project includes two model versions trained with the same dataset:
-- **Gemini model** — baseline approach with color normalization
-- **ChatGPT model** — enhanced with full feature set (color + texture + energy)
+- **Gemini model**: baseline approach with color normalization
+- **ChatGPT model**: enhanced with full feature set (color + texture + energy)
 
 Both models achieve **≥ 80 % accuracy** on the blind-test (Training) folder.
 
@@ -26,35 +26,16 @@ The dataset is organized into five categories: **Damaged**, **Healthy**, **Humid
 
 ## Project Structure
 
-```text
-CHICKPEA PROJECT/
-├── requirements.txt                    # Python dependency versions
-├── README.md                           # This file
-├── app.py                              # Flask web bridge (ESP32 ↔ browser)
-│
-├── chickpea-ai/
-│   ├── requirements.txt                # Chickpea-AI specific deps
-│   ├── datasets/
-│   │   ├── raw/
-│   │   │   ├── Damaged/                # Labelled images — damaged chickpeas
-│   │   │   ├── Healthy/                # Labelled images — healthy chickpeas
-│   │   │   ├── Humidity/               # Labelled images — humidity-affected
-│   │   │   ├── Rocks/                  # Labelled images — rocks / stones
-│   │   │   └── Training/               # Blind-test folder (not used in training)
-│   │   └── processed/
-│   │       └── chickpea_dataset.csv    # Generated feature dataset (after running notebooks)
-│   │
-│   ├── draft_nootebooks/
-│   │   ├── Draft_full_codes.ipynb       # Complete runnable code — both models
-│   │   └── Draft_explication_parts_codes.ipynb  # Step-by-step explained version
-│   │
-│   └── notebooks/
-│       ├── 01_complete_code.ipynb
-│       └── 02_code_explained.ipynb
-│
-├── esp32-camera-firmware/              # Arduino/PlatformIO firmware for ESP32-CAM
-└── docs/                               # HTML interface and documentation
-```
+- app.py: Flask web bridge between the ESP32 and the browser
+- requirements.txt: Python dependency versions
+- README.md: this file
+- chickpea-ai/: main AI code and data, has its own requirements.txt
+  - datasets/raw/: labelled images, split in Damaged, Healthy, Humidity, Rocks and Training (Training is the blind-test folder, not used for training)
+  - datasets/processed/chickpea_dataset.csv: feature dataset generated after running the notebooks
+  - draft_nootebooks/: Draft_full_codes.ipynb (both models end to end) and Draft_explication_parts_codes.ipynb (step by step, explained)
+  - notebooks/: 01_complete_code.ipynb and 02_code_explained.ipynb
+- esp32-camera-firmware/: Arduino/PlatformIO firmware for the ESP32-CAM
+- docs/: HTML interface and documentation
 
 ---
 
@@ -187,7 +168,7 @@ python verification/validation_check.py
 python verification/validate_notebooks.py
 ```
 
-These scripts are **not required** for normal usage — they are provided for developers who want to verify the integrity of the installation and code.
+These scripts are **not required** for normal usage, they are provided for developers who want to verify the integrity of the installation and code.
 
 ---
 
@@ -206,7 +187,7 @@ All pinned versions are in `requirements.txt`. Key libraries:
 
 ---
 
-## Team
+## Original Team
 
 - Linda Alessandra López Bay
 - José Ernesto López Manzanares
@@ -214,40 +195,6 @@ All pinned versions are in `requirements.txt`. Key libraries:
 
 **Subject:** Intelligent Control — Second Midterm Exam  
 **Teacher:** Victor Hugo Benítez Baltazar
-
-## Project Layout
-
-```text
-chickpea-project/
-├── app.py                          # Flask application (main entry point)
-├── requirements.txt                # Python dependencies
-├── README.md                       # This file
-├── verification/                   # Development & QA scripts (not required for usage)
-│   ├── validation_check.py
-│   ├── validate_notebooks.py
-│   ├── run_kfold.py
-│   ├── VALIDATION_REPORT.md
-│   ├── 01_complete_code_script.py
-│   └── 02_code_explained_script.py
-├── docs/
-│   ├── html/
-│   │   ├── index.html
-│   │   └── images/
-│   ├── installation.md
-│   └── legacy/
-├── esp32-camera-firmware/          # Arduino/PlatformIO firmware for ESP32-CAM
-│   ├── platformio.ini
-│   ├── ESP32_dataset/
-│   │   └── ESP32_dataset.ino
-│   ├── board_config.h
-│   ├── camera_pins.h
-│   └── partitions.csv
-└── chickpea-ai/                    # Main AI/ML code and data
-        ├── requirements.txt
-        ├── datasets/
-        ├── results/
-        └── src/
-```
 
 ## 1. PlatformIO Installation and Validation
 
