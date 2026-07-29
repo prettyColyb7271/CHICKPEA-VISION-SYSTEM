@@ -64,6 +64,57 @@ The web interface will be available at `http://localhost:5000/`
 
 ---
 
+## Preventing "Old Backend" Problems (Recommended Daily Routine)
+
+If the UI shows old behavior (for example, command messages that do not match the current code),
+the most common cause is a previous Python server still running on port 5000.
+
+Use this startup routine every time before testing:
+
+### Windows (PowerShell)
+
+1. Close any old backend process listening on port 5000:
+
+```powershell
+$p = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue |
+    Select-Object -First 1 -ExpandProperty OwningProcess
+if ($p) { Stop-Process -Id $p -Force }
+```
+
+2. Start backend from the project root:
+
+```powershell
+cd "C:\Users\Lindita\Desktop\CONTROL INTELIGENTE (CI)\CHICKPEA PROJECT"
+python app.py
+```
+
+3. Hard refresh the browser once (`Ctrl+F5`) to avoid cached frontend code.
+
+4. Optional sanity check (recommended):
+
+```powershell
+$body = @{ command = 'zzz??'; model = 'ChatGPT' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5000/api/terminal/command' -ContentType 'application/json' -Body $body
+```
+
+Expected: message should include the exact unknown command text. If you still see older message format,
+you are still hitting an old process or cached page.
+
+### Why this happens
+
+- Flask dev server can remain alive after interrupted runs.
+- A second launch may fail or attach to a different terminal view, while the old process keeps serving requests.
+- Browser cache may still render old JavaScript behavior until hard refresh.
+
+### Quick recovery checklist
+
+1. Kill port 5000 listener.
+2. Start `python app.py` from project root.
+3. Hard refresh browser (`Ctrl+F5`).
+4. Re-test capture and correction flow.
+
+---
+
 ## Installation
 
 ### Requirements
@@ -97,7 +148,7 @@ pip install -r requirements.txt
 
 ### Step 1 — Download the dataset
 
-Download the image dataset from Zenodo (DOI: _[add your DOI here]_) and place the
+Download the image dataset from Zenodo (DOI: [10.5281/zenodo.21438434](https://doi.org/10.5281/zenodo.21438434)) and place the
 extracted folders under `chickpea-ai/datasets/raw/`.
 
 Expected structure:

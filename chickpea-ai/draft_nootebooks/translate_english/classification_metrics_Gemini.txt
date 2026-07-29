@@ -1,0 +1,10 @@
+              precision    recall  f1-score   support
+
+     Damaged       0.46      0.40      0.43        15
+     Healthy       0.47      0.39      0.42        18
+    Humidity       0.54      0.83      0.65        18
+       Rocks       0.91      0.62      0.74        16
+
+    accuracy                           0.57        67
+   macro avg       0.59      0.56      0.56        67
+weighted avg       0.59      0.57      0.56        67

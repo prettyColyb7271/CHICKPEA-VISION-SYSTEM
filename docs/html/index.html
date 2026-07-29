@@ -1764,6 +1764,7 @@
               <div class="decision-row">
                 <button id="captureBtn" class="btn primary" type="button">Capture Picture</button>
                 <button id="captureReferenceBtn" class="btn" type="button">Capture Reference</button>
+                <button id="resetCapturesBtn" class="btn danger" type="button">Reset Captures</button>
                 <button id="saveYesBtn" class="btn" type="button" disabled>Yes - Save Training</button>
                 <button id="saveNoBtn" class="btn" type="button" disabled>No - Wrong Label</button>
               </div>
@@ -1780,13 +1781,13 @@
               <div id="correctionRow" class="correction-row">
                 <label for="correctionSelect" class="subtle">Correct label:</label>
                 <select id="correctionSelect">
+                  <option value="" selected disabled>Select label</option>
                   <option value="Healthy">Healthy</option>
                   <option value="Humidity">Humidity</option>
                   <option value="Rocks">Rocks</option>
                   <option value="Damaged">Damaged</option>
-                  <option value="Training">Training</option>
                 </select>
-                <button id="saveCorrectionBtn" class="btn primary" type="button">Save Corrected Label</button>
+                <button id="saveCorrectionBtn" class="btn primary" type="button" disabled>Save Corrected Label</button>
               </div>
 
               <div class="chart-card">
@@ -2073,6 +2074,7 @@
         eventLog: document.getElementById("eventLog"),
         captureBtn: document.getElementById("captureBtn"),
         captureReferenceBtn: document.getElementById("captureReferenceBtn"),
+        resetCapturesBtn: document.getElementById("resetCapturesBtn"),
         saveYesBtn: document.getElementById("saveYesBtn"),
         saveNoBtn: document.getElementById("saveNoBtn"),
         saveCorrectionBtn: document.getElementById("saveCorrectionBtn"),
@@ -3045,9 +3047,18 @@
 
       function applyCapturePayload(payload) {
         if (!payload) return;
-        state.captureIndex = payload.capture_index || state.captureIndex;
+        if (typeof payload.capture_index === "number") {
+          state.captureIndex = payload.capture_index;
+        }
         state.pendingValidation = Boolean(payload.pending_validation);
         state.waitingCorrection = Boolean(payload.waiting_correction);
+
+        if (state.waitingCorrection) {
+          el.correctionSelect.value = "";
+          el.saveCorrectionBtn.disabled = true;
+        } else {
+          el.saveCorrectionBtn.disabled = true;
+        }
 
         if (payload.image_url) {
           el.captureImage.src = payload.image_url;
@@ -3057,7 +3068,16 @@
         if (payload.status) {
           el.predictionText.textContent += " | Status: " + payload.status;
         }
-        el.captureCounterText.textContent = "Capture #" + (payload.capture_index || 0);
+        if (payload.source) {
+          el.predictionText.textContent += " | Source: " + payload.source;
+        }
+        if (typeof payload.coverage === "number") {
+          el.predictionText.textContent += " | Coverage: " + (payload.coverage * 100).toFixed(1) + "%";
+        }
+        if (typeof payload.focus_var === "number") {
+          el.predictionText.textContent += " | Focus: " + payload.focus_var.toFixed(2);
+        }
+        el.captureCounterText.textContent = "Capture #" + state.captureIndex;
 
         el.saveYesBtn.disabled = !state.pendingValidation;
         el.saveNoBtn.disabled = !state.pendingValidation;
@@ -3074,6 +3094,8 @@
 
         el.saveYesBtn.disabled = true;
         el.saveNoBtn.disabled = true;
+        el.saveCorrectionBtn.disabled = true;
+        el.correctionSelect.value = "";
         el.correctionRow.classList.remove("active");
         el.predictionText.textContent = "No image captured yet";
         el.captureCounterText.textContent = "Capture #0";
@@ -3268,7 +3290,15 @@
           addTerminalLine("Socket.IO client unavailable.");
           return;
         }
-        state.socket = io();
+        addTerminalLine("Connecting realtime socket...");
+        var socketUrl = window.location.origin;
+        state.socket = io(socketUrl, {
+          transports: ["websocket"],
+          timeout: 4000,
+          reconnection: true,
+          reconnectionAttempts: 3,
+          reconnectionDelayMax: 2000,
+        });
 
         state.socket.on("connect", function () {
           addTerminalLine("Realtime terminal connected.");
@@ -3456,9 +3486,18 @@
         el.saveNoBtn.addEventListener("click", function () {
           sendBackendCommand("n");
         });
+        el.correctionSelect.addEventListener("change", function () {
+          el.saveCorrectionBtn.disabled = !(state.waitingCorrection && !!el.correctionSelect.value);
+        });
         el.saveCorrectionBtn.addEventListener("click", function () {
-          sendBackendCommand("label " + el.correctionSelect.value);
-          sendBackendCommand("save");
+          if (!state.waitingCorrection || !el.correctionSelect.value) {
+            addTerminalLine("Choose a correction label first.");
+            return;
+          }
+          sendBackendCommand("correct " + el.correctionSelect.value);
+        });
+        el.resetCapturesBtn.addEventListener("click", function () {
+          sendBackendCommand("reset");
         });
 
         el.terminalSendBtn.addEventListener("click", function () {

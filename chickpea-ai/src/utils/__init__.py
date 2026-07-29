@@ -10,6 +10,7 @@ from .csv_utils import (
     append_web_training_log,
     ensure_capture_manifest_header,
     ensure_web_training_log_header,
+    find_dataset_images,
     load_examples,
     load_review_rows,
     parse_manifest_rows,
