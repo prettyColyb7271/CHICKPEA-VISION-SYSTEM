@@ -1078,10 +1078,10 @@ def handle_terminal_command(command: str, selected_model: str = "") -> Dict[str,
 
     if verb in ("label", "etiqueta"):
         if len(cmd.split(None, 1)) < 2:
-            return {"message": "Missing label. Use LABEL Healthy|Humidity|Rocks|Damaged."}
+            return {"message": "Missing label. Use LABEL Healthy|Humidity|Rocks|Damaged|Training."}
         label = cmd.split(" ", 1)[1].strip().title()
         if label not in VALID_LABELS:
-            return {"message": "Unknown label. Use Healthy, Humidity, Rocks, or Damaged."}
+            return {"message": "Unknown label. Use Healthy, Humidity, Rocks, Damaged, or Training."}
 
         with state_lock:
             if not state.pending_validation:
@@ -1102,10 +1102,10 @@ def handle_terminal_command(command: str, selected_model: str = "") -> Dict[str,
 
     if verb in ("correct", "corregir"):
         if len(cmd.split(None, 1)) < 2:
-            return {"message": "Missing label. Use CORRECT Healthy|Humidity|Rocks|Damaged."}
+            return {"message": "Missing label. Use CORRECT Healthy|Humidity|Rocks|Damaged|Training."}
         label = cmd.split(" ", 1)[1].strip().title()
         if label not in VALID_LABELS:
-            return {"message": "Unknown label. Use Healthy, Humidity, Rocks, or Damaged."}
+            return {"message": "Unknown label. Use Healthy, Humidity, Rocks, Damaged, or Training."}
 
         with state_lock:
             if not state.pending_validation:
